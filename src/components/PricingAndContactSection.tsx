@@ -14,10 +14,10 @@ export function PricingAndContactSection() {
               Үнэ ба Захиалгын Дараалал
             </p>
             <h2 className="text-2xl lg:text-3xl font-extrabold tracking-tight text-[#10202A]">
-              Эхний 3 хичээл үнэгүй · Дараа нь 5,500₮ – 15,000₮
+              Эхний 1 бүтээл үнэгүй · Дараа нь 5,500₮ – 15,000₮
             </h2>
             <p className="text-sm lg:text-base text-[#4A5F6B]">
-              Google бүртгэлээрээ ормогц 3 хичээл үнэгүй бүтээнэ. Дараа нь эхлээд захиалгаа өгөөд
+              Нэвтрэх шаардлагагүй — эхний бүтээлээ шууд үүсгэж үзээрэй. Дараа нь эхлээд захиалгаа өгөөд
               бүтээл бэлэн болсны дараа хэмжээнээс хамаараад төлбөрөө төлж бүтээлээ авна.
             </p>
           </div>
@@ -36,7 +36,7 @@ export function PricingAndContactSection() {
           >
             <Gift className="w-4 h-4" />
             <span>
-              {firebaseUser ? 'Төлбөр ба Багц харах' : 'Google-ээр орж 3 үнэгүй эрх авах'}
+              {firebaseUser ? 'Төлбөр ба Багц харах' : 'Үнэгүй бүтээл хэрхэн авах вэ?'}
             </span>
           </button>
         </div>
