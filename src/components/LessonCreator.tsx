@@ -129,11 +129,6 @@ export function LessonCreator({
       return;
     }
 
-    if (!firebaseUser) {
-      setAuthModalOpen(true);
-      return;
-    }
-
     setError(null);
     setIsGenerating(true);
 
@@ -173,8 +168,7 @@ export function LessonCreator({
       });
       const data = await res.json();
       if (res.status === 401) {
-        setAuthModalOpen(true);
-        setError(data.error || 'Эхлээд Google бүртгэлээрээ нэвтэрнэ үү.');
+        setError(data.error || 'Түр алдаа гарлаа. Дахин оролдоно уу.');
         return;
       }
       if (!res.ok) {
@@ -285,17 +279,9 @@ export function LessonCreator({
               <div className="flex items-center gap-3">
                 <UserCheck className="w-5 h-5 text-[#E8562A] shrink-0" />
                 <p className="text-xs sm:text-sm font-bold text-[#10202A]">
-                  Google бүртгэлээрээ нэвтэрч <strong>3 хичээл үнэгүй</strong> бүтээгээрэй! Дараа нь
-                  хэмжээнээс хамааран 5,500₮–15,000₮ багцаас сонгоно.
+                  Эхний <strong>1 бүтээл үнэгүй</strong>! Бүтээлээ бэлдээд, авахын өмнө дансаар төлбөрөө баталгаажуулаарай.
                 </p>
               </div>
-              <button
-                type="button"
-                onClick={() => setAuthModalOpen(true)}
-                className="px-4 py-2 text-xs font-extrabold text-[#10202A] bg-[#FFD166] hover:bg-[#FFC43D] rounded-xl shadow-[0_3px_0_#C98A00] whitespace-nowrap cursor-pointer shrink-0"
-              >
-                Google-ээр нэвтрэх
-              </button>
             </div>
           ) : (
             <div
@@ -310,7 +296,7 @@ export function LessonCreator({
                 <p className="text-xs sm:text-sm font-bold text-[#10202A] tabular-nums">
                   {remainingCredits > 0 ? (
                     <>
-                      Сайн уу, {account?.displayName || firebaseUser.email}! Танд{' '}
+                      Сайн уу! Танд{' '}
                       <strong>{remainingCredits} хичээл үнэгүй/нээлттэй бүтээх эрх</strong> байна.
                     </>
                   ) : (
@@ -329,7 +315,7 @@ export function LessonCreator({
                 }}
                 className="px-4 py-2 text-xs font-extrabold text-white bg-[#6B4EE6] hover:bg-[#5B3ED6] rounded-xl whitespace-nowrap cursor-pointer shrink-0"
               >
-                Үнийн мэдээлэл (5,500₮–15,000₮)
+                Төлбөрийн мэдээлэл
               </button>
             </div>
           )}
