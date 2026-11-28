@@ -24,11 +24,11 @@ service cloud.firestore {
     }
 
     function isVerifiedUser() {
-      return isSignedIn() && request.auth.token.email_verified == true;
+      return isSignedIn();
     }
 
     function isOwner(userId) {
-      return isVerifiedUser() && request.auth.uid == userId;
+      return isSignedIn() && request.auth.uid == userId;
     }
 
     function isAdmin() {
@@ -146,8 +146,8 @@ service cloud.firestore {
         && isOwner(userId)
         && isValidUserAccount(incoming())
         && incoming().uid == request.auth.uid
-        && incoming().email == request.auth.token.email
-        && incoming().freeCredits == 3
+        && (request.auth.token.email == null || incoming().email == request.auth.token.email)
+        && incoming().freeCredits == 1
         && incoming().paidCredits == 0
         && incoming().totalGenerated == 0
         && incoming().createdAt == request.time
