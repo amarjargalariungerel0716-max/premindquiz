@@ -157,6 +157,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             payload.photoURL = safePhoto;
           }
           tx.set(userRef, payload);
+        } else {
+          const existing = snap.data();
+          // Migrate older accounts from the previous 3-free-credit offer to 1.
+          if (typeof existing.freeCredits === 'number' && existing.freeCredits > 1) {
+            tx.update(userRef, {
+              freeCredits: 1,
+              updatedAt: serverTimestamp(),
+            });
+          }
         }
       });
     } catch (err) {
