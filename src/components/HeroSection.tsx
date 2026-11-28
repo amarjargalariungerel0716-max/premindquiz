@@ -56,15 +56,15 @@ export function HeroSection({
             <div className="relative z-10 flex flex-col sm:flex-row sm:items-start justify-between gap-4">
               <div className="space-y-3 max-w-xl">
                 <p className="text-xs font-extrabold tracking-wider uppercase text-[#FFD166] tabular-nums">
-                  БШУЯ {totalBooksCount} ном · Google-ээр орж 3 хичээл үнэгүй
+                  БШУЯ {totalBooksCount} ном · Эхний 1 бүтээл үнэгүй
                 </p>
                 <h1 className="text-[clamp(2.05rem,3.5vw,3.15rem)] font-extrabold tracking-tight leading-[1.08] text-white">
                   Сурах бичиг ба дурын сэдвээ хөгжилтэй үзүүлэн, тоглоом болго!
                 </h1>
                 <p className="text-sm lg:text-base leading-relaxed text-[#E3ECE9] max-w-[54ch]">
-                  Google бүртгэлээрээ орж эхний <strong>3 хичээлээ үнэгүй</strong> хийлгээрэй.
-                  Дараа нь захиалгаа өгөөд бүтээл бэлэн болмогц хэмжээнээс хамааран 5,500₮–15,000₮
-                  төлж шууд авна.
+                  Нэвтрэх шаардлагагүй — эхний <strong>1 бүтээлээ үнэгүй</strong> үүсгээрэй.
+                  Бүтээлийн хэмжээ, агуулгаас хамааран 5,500₮, 9,500₮ эсвэл 15,000₮-өөр нээнэ.
+                  Шилжүүлгийн мэдээллийг илгээсний дараа төлбөрийг гараар шалгаж баталгаажуулна.
                 </p>
               </div>
 
@@ -206,14 +206,14 @@ export function HeroSection({
                 </div>
 
                 {!flipped ? (
-                  <div className="my-auto py-4">
+                  <div className="mt-3 py-3">
                     <h2 className="text-2xl font-extrabold text-[#10202A]">Изотоп гэж юу вэ?</h2>
                     <p className="mt-2 text-sm text-[#4A5F6B]">
                       Сануулга: Грекээр “ижил байрт” буюу үелэх хүснэгтийн нэг нүдэнд оршино.
                     </p>
                   </div>
                 ) : (
-                  <div className="my-auto py-3 space-y-2">
+                  <div className="mt-3 py-2 space-y-2">
                     <p className="text-base font-bold text-[#10202A]">
                       Протоны тоогоор ижил боловч нейтроны тоогоороо ялгаатай нэг элементийн
                       атомууд.
@@ -224,7 +224,7 @@ export function HeroSection({
                   </div>
                 )}
 
-                <p className="text-[11px] font-semibold text-[#4A5F6B]">
+                <p className="text-[11px] font-semibold text-[#344B55]">
                   Дарж хариултаа шалгаарай
                 </p>
               </button>
