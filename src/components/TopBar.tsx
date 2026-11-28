@@ -78,7 +78,7 @@ export function TopBar({ activeView, onSelectView, onCreateNew }: TopBarProps) {
             </button>
           )}
 
-          {firebaseUser ? (
+          {firebaseUser && (
             <div className="hidden sm:flex items-center gap-1.5">
               <button
                 type="button"
