@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { CreditCard, LogOut, Menu, ShieldCheck, UserCheck, X } from 'lucide-react';
+import { CreditCard, LogOut, Menu, ShieldCheck, X } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { PreMindBuddy } from './CuteMascots';
 
@@ -25,7 +25,6 @@ export function TopBar({ activeView, onSelectView, onCreateNew }: TopBarProps) {
     remainingCredits,
     isAdmin,
     adminPendingPayments,
-    setAuthModalOpen,
     setPricingModalOpen,
     setAdminModalOpen,
     setUnlockingPack,
@@ -79,16 +78,7 @@ export function TopBar({ activeView, onSelectView, onCreateNew }: TopBarProps) {
             </button>
           )}
 
-          {!firebaseUser ? (
-            <button
-              type="button"
-              onClick={() => setAuthModalOpen(true)}
-              className="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-extrabold text-[#10202A] bg-white border border-[#D2DEDA] hover:border-[#0B8F7F] rounded-xl whitespace-nowrap cursor-pointer"
-            >
-              <UserCheck className="w-3.5 h-3.5 text-[#0B8F7F]" />
-              <span>Google-ээр нэвтрэх</span>
-            </button>
-          ) : (
+          {firebaseUser ? (
             <div className="hidden sm:flex items-center gap-1.5">
               <button
                 type="button"
@@ -105,7 +95,7 @@ export function TopBar({ activeView, onSelectView, onCreateNew }: TopBarProps) {
               <button
                 type="button"
                 aria-label="Гарах"
-                title={`${firebaseUser.email} — Гарах`}
+                title="Зочин горимоос гарах"
                 onClick={() => logout()}
                 className="w-9 h-9 inline-flex items-center justify-center rounded-xl bg-white border border-[#D2DEDA] hover:border-[#D03A45] text-[#4A5F6B] hover:text-[#D03A45] cursor-pointer"
               >
@@ -157,18 +147,7 @@ export function TopBar({ activeView, onSelectView, onCreateNew }: TopBarProps) {
           </nav>
 
           <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-[#E3ECE9]">
-            {!firebaseUser ? (
-              <button
-                type="button"
-                onClick={() => {
-                  setMobileOpen(false);
-                  setAuthModalOpen(true);
-                }}
-                className="flex-1 py-2.5 px-3 text-xs font-extrabold text-[#10202A] bg-[#FFF8E7] border border-[#F2CE74] rounded-xl cursor-pointer"
-              >
-                Google-ээр нэвтрэх (3 үнэгүй)
-              </button>
-            ) : (
+            {firebaseUser ? (
               <>
                 <button
                   type="button"
