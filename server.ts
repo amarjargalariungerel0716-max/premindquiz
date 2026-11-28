@@ -749,14 +749,14 @@ export async function createApp() {
         const token = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
         if (!token) {
           return res.status(401).json({
-            error: 'Хичээл бүтээхийн тулд эхлээд Google бүртгэлээрээ нэвтэрнэ үү.',
+            error: 'Үргэлжлүүлэхэд хэрэглэгчийн түр эрх шаардлагатай. Хуудсыг шинэчилж дахин оролдоно уу.',
           });
         }
         try {
           await getAdminAuth(firebaseAdminApp).verifyIdToken(token);
         } catch {
           return res.status(401).json({
-            error: 'Таны нэвтрэлт хүчингүй эсвэл хугацаа дууссан байна. Дахин Google-ээр нэвтэрнэ үү.',
+            error: 'Таны түр эрх хүчингүй эсвэл хугацаа дууссан байна. Хуудсыг шинэчилж дахин оролдоно уу.',
           });
         }
       }
