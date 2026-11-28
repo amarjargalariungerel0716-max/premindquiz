@@ -162,15 +162,15 @@ export function AuthAndPricingModals({
 
   return (
     <>
-      {/* 1. Google Sign-In Modal */}
+      {/* 1. Guest mode information — no Google sign-in */}
       {authModalOpen && (
         <div
           role="dialog"
           aria-modal="true"
-          aria-label="Google бүртгэлээр нэвтрэх"
+          aria-label="Зочин горимын мэдээлэл"
           className="fixed inset-0 z-50 bg-[#10202A]/60 backdrop-blur-xs flex items-center justify-center p-4"
         >
-          <div className="max-w-md w-full bg-white border-2 border-[#D2DEDA] shadow-[0_10px_0_#075E54] rounded-3xl p-6 sm:p-8 relative space-y-5">
+          <div className="max-w-md w-full bg-white border-2 border-[#D2DEDA] shadow-[0_10px_0_#075E54] rounded-3xl p-6 sm:p-8 relative space-y-4">
             <button
               type="button"
               aria-label="Цонх хаах"
@@ -179,45 +179,27 @@ export function AuthAndPricingModals({
             >
               <X className="w-4 h-4" />
             </button>
-
             <div className="flex flex-col items-center text-center space-y-3 pt-1">
               <PreMindBuddy mood="happy" className="w-24 h-24" />
               <p className="text-xs font-extrabold uppercase tracking-wider text-[#0B8F7F]">
-                Google Бүртгэл · 3 Хичээл Үнэгүй
+                Зочин горим · Нэвтрэх шаардлагагүй
               </p>
               <h3 className="text-2xl font-extrabold text-[#10202A] leading-tight">
-                Нэвтрээд 3 хичээл үнэгүй бүтээгээрэй!
+                Эхний 1 бүтээл үнэгүй!
               </h3>
-              <p className="text-sm text-[#4A5F6B] leading-relaxed">
-                Google хаягаараа орсноор эхний <strong>3 хичээл / үзүүлэн үнэгүй</strong> нээгдэнэ.
-                Дараа нь та эхлээд захиалгаа өгөөд, бүтээл бэлэн болсны дараа{' '}
-                <strong>5,500₮ – 15,000₮</strong> төлөөд шууд авах боломжтой.
+              <p className="text-sm text-[#344B55] leading-relaxed">
+                Бүтээлээ шууд үүсгээд урьдчилан хараарай. Татаж авах, бүрэн нээхийн тулд
+                тохирох төлбөрөө шилжүүлж, гүйлгээний мэдээллээ илгээнэ. Төлбөрийг гараар
+                шалгаж баталгаажуулсны дараа бүтээл нээгдэнэ.
               </p>
             </div>
-
-            {authError && (
-              <div className="p-3 rounded-xl border border-[#D03A45] bg-[#F9DADD] text-xs font-semibold text-[#10202A]">
-                {authError}
-              </div>
-            )}
-
             <button
               type="button"
-              disabled={isSigningIn}
-              onClick={() => signInWithGoogle()}
-              className="w-full py-3.5 px-5 rounded-2xl border-2 border-[#10202A] bg-white hover:bg-[#FFF8E7] text-[#10202A] font-extrabold text-sm flex items-center justify-center gap-3 shadow-[0_4px_0_#10202A] active:translate-y-[2px] active:shadow-[0_2px_0_#10202A] transition-all cursor-pointer disabled:opacity-60"
+              onClick={() => setAuthModalOpen(false)}
+              className="w-full py-3 px-5 rounded-2xl bg-[#0B8F7F] text-white font-extrabold text-sm cursor-pointer"
             >
-              {isSigningIn ? (
-                <Loader2 className="w-5 h-5 animate-spin text-[#0B8F7F]" />
-              ) : (
-                <GoogleGIcon />
-              )}
-              <span>{isSigningIn ? 'Холбогдож байна...' : 'Google бүртгэлээр нэвтрэх'}</span>
+              Ойлголоо
             </button>
-
-            <p className="text-[11px] text-center text-[#4A5F6B]">
-              Холбоо барих: Утас 94705304 · FB: Premindquiz · IG: doit_alone_summerr
-            </p>
           </div>
         </div>
       )}
@@ -285,7 +267,7 @@ export function AuthAndPricingModals({
                       Үнэ ба Төлбөрийн Мэдээлэл
                     </p>
                     <h3 className="text-xl lg:text-2xl font-extrabold text-[#10202A]">
-                      Хэр их зүйл хийлгэхээс хамаараад 5,500₮ – 15,000₮
+                      Бүтээлийн хэмжээнээс хамаарсан 3 үнэ
                     </h3>
                     <p className="text-xs sm:text-sm text-[#4A5F6B] mt-0.5 tabular-nums">
                       {account
@@ -295,6 +277,12 @@ export function AuthAndPricingModals({
                   </div>
                 </div>
 
+                <div className="rounded-xl border border-[#D2DEDA] bg-[#EDF3F1]/70 p-3 text-xs leading-relaxed text-[#344B55]">
+                  <strong>Нэг бүтээлийн үнэ:</strong> 5,500₮ — цомхон (6 хүртэл слайд, 6 хүртэл сорил);
+                  9,500₮ — дэлгэрэнгүй (7 слайд эсвэл 8 сорил);
+                  15,000₮ — иж бүрэн (сурах бичиг/PDF ашигласан, 8-аас олон слайд эсвэл 10-аас олон сорил).
+                  Бүтээл бэлэн болсны дараа тохирох үнэ автоматаар санал болгоно.
+                </div>
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
                   {PRICING_PLANS.map((plan) => {
                     const isSelected = selectedPlan.id === plan.id;
@@ -496,7 +484,7 @@ export function AuthAndPricingModals({
                   className="w-full py-3 px-5 text-sm font-extrabold text-white bg-[#0B8F7F] hover:bg-[#09786A] rounded-2xl shadow-[0_4px_0_#075E54] active:translate-y-[2px] cursor-pointer disabled:opacity-60"
                 >
                   {!firebaseUser
-                    ? 'Эхлээд Google-ээр нэвтэрч илгээх'
+                    ? 'Холболт хүлээгдэж байна...'
                     : submittingPayment
                       ? 'Илгээж байна...'
                       : isUnlockingOrder
