@@ -1,0 +1,797 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Атомын аялал</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap">
+<style>
+/* Layout concept: lab-notebook game. Every unit is a periodic-table tile (real Z + symbol); bottom tab bar; chunky pressable buttons. */
+:root{
+  --bg:#EDF3F1; --card:#FFFFFF; --ink:#10202A; --ink2:#4A5F6B; --line:#D2DEDA; --soft:#E3ECE9;
+  --c1:#0B8F7F; --c2:#6B4EE6; --c3:#E8562A; --c4:#C98A00;
+  --c1s:#D5F0EB; --c2s:#E6E0FB; --c3s:#FBDDD2; --c4s:#F8E8BE;
+  --ok:#168A4F; --oks:#D6F2E2; --bad:#D03A45; --bads:#F9DADD; --mark:#FFE27A; --on:#FFFFFF;
+  --f-body:'Rubik',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+  --f-mono:'JetBrains Mono',ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0B1418; --card:#13222A; --ink:#E6F0ED; --ink2:#9DB3BC; --line:#233640; --soft:#1A2D36;
+  --c1:#2FD0BB; --c2:#A08CFF; --c3:#FF8458; --c4:#F3BF3C;
+  --c1s:#12403B; --c2s:#2A2350; --c3s:#4A2418; --c4s:#443511;
+  --ok:#4CD28A; --oks:#14402B; --bad:#FF6B75; --bads:#4A1D22; --mark:#6B5A12; --on:#0B1418; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0B1418; --card:#13222A; --ink:#E6F0ED; --ink2:#9DB3BC; --line:#233640; --soft:#1A2D36;
+  --c1:#2FD0BB; --c2:#A08CFF; --c3:#FF8458; --c4:#F3BF3C;
+  --c1s:#12403B; --c2s:#2A2350; --c3s:#4A2418; --c4s:#443511;
+  --ok:#4CD28A; --oks:#14402B; --bad:#FF6B75; --bads:#4A1D22; --mark:#6B5A12; --on:#0B1418; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:16px;line-height:1.55;
+  padding-inline:max(16px,env(safe-area-inset-left,0px)) max(16px,env(safe-area-inset-right,0px));padding-block:0 96px}
+.wrap{max-width:760px;margin:0 auto}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--c2);outline-offset:2px}
+h1,h2,h3{margin:0;line-height:1.2;text-wrap:balance}
+.mono{font-family:var(--f-mono)}
+.lbl{font-size:12px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--ink2)}
+sub,sup{line-height:0}
+mark{background:linear-gradient(transparent 55%,var(--mark) 55%);color:inherit;padding:0 2px;font-weight:600}
+
+/* top bar */
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:30}
+.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--bg);padding:12px 0 10px;border-bottom:1px solid var(--line)}
+.top .row{display:flex;align-items:center;gap:12px}
+.brand{font-weight:800;font-size:18px;letter-spacing:-.01em;display:flex;align-items:center;gap:8px;white-space:nowrap}
+.brand i{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:7px;background:var(--c1);color:var(--on);font-style:normal;font-family:var(--f-mono);font-size:12px;font-weight:700}
+.xp{flex:1;min-width:0}
+.xp .t span{white-space:nowrap}
+.xp .t{display:flex;justify-content:space-between;font-size:12px;font-weight:600;color:var(--ink2);gap:8px}
+.xp .t b{color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bar{height:9px;background:var(--soft);border-radius:9px;overflow:hidden;margin-top:3px}
+.bar>div{height:100%;background:var(--c1);border-radius:9px;transition:width .5s}
+.streak{display:flex;align-items:center;gap:4px;font-weight:800;color:var(--c3)}
+.ic{width:1.1em;height:1.1em;vertical-align:-.18em;fill:currentColor}
+.theme{border:1.5px solid var(--line);background:var(--card);border-radius:10px;width:34px;height:34px;display:grid;place-items:center}
+
+main{padding-top:18px}
+.card{background:var(--card);border:1.5px solid var(--line);border-radius:16px;padding:16px}
+.stack{display:flex;flex-direction:column;gap:14px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:14px}
+
+/* buttons */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:12px;padding:12px 18px;font-weight:700;
+  background:var(--c1);color:var(--on);box-shadow:0 4px 0 color-mix(in srgb,var(--c1) 55%,#000);transition:transform .08s,box-shadow .08s;min-height:46px}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 color-mix(in srgb,var(--c1) 55%,#000)}
+.btn.alt{background:var(--card);color:var(--ink);border:1.5px solid var(--line);box-shadow:0 4px 0 var(--line)}
+.btn.alt:active{box-shadow:0 1px 0 var(--line)}
+.btn.sm{padding:8px 12px;min-height:38px;font-size:14px;border-radius:10px}
+.btn[disabled]{opacity:.45;pointer-events:none}
+.btn.w2{background:var(--c2);box-shadow:0 4px 0 color-mix(in srgb,var(--c2) 55%,#000)}
+.btn.w3{background:var(--c3);box-shadow:0 4px 0 color-mix(in srgb,var(--c3) 55%,#000)}
+.btn.w4{background:var(--c4);box-shadow:0 4px 0 color-mix(in srgb,var(--c4) 55%,#000)}
+
+/* hero */
+.hero{display:grid;gap:14px;background:var(--c1);color:var(--on);border-radius:20px;padding:20px;
+  background-image:radial-gradient(circle at 110% -20%,rgba(255,255,255,.22),transparent 55%)}
+.hero h1{font-size:28px;font-weight:800;letter-spacing:-.02em}
+.hero p{margin:0;opacity:.92}
+.hero .meters{display:flex;gap:10px;flex-wrap:wrap}
+.pill{background:rgba(255,255,255,.2);border-radius:999px;padding:5px 12px;font-size:13px;font-weight:700;display:flex;gap:6px;align-items:center}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .hero{background-color:#0E6F63;color:#fff}}
+:root[data-theme="dark"] .hero{background-color:#0E6F63;color:#fff}
+
+/* world cards (periodic tiles) */
+.world{display:grid;grid-template-columns:auto 1fr;gap:14px;align-items:start}
+.tile{width:78px;height:86px;border-radius:12px;padding:6px 8px;position:relative;display:flex;flex-direction:column;justify-content:space-between;
+  font-family:var(--f-mono);flex-shrink:0}
+.tile .z{font-size:12px;font-weight:700}
+.tile .s{font-size:34px;font-weight:700;line-height:1;text-align:center;letter-spacing:-.04em}
+.tile .n{font-size:9.5px;text-align:center;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tc1{background:var(--c1);color:var(--on)} .tc2{background:var(--c2);color:var(--on)} .tc3{background:var(--c3);color:var(--on)} .tc4{background:var(--c4);color:var(--on)}
+.world h3{font-size:18px;font-weight:700}
+.world .meta{font-size:13px;color:var(--ink2);margin:2px 0 10px}
+.mini{display:flex;gap:6px;align-items:center;margin-bottom:10px;font-size:13px;color:var(--ink2);flex-wrap:wrap}
+.stars{display:inline-flex;gap:2px;color:var(--c4)}
+.stars .off{color:var(--line)}
+.acts{display:flex;gap:8px;flex-wrap:wrap}
+.pb{height:7px;border-radius:7px;background:var(--soft);overflow:hidden;flex:1;min-width:60px}
+.pb>div{height:100%;background:var(--c1)}
+.boss{background:var(--c2s);border-color:var(--c2)}
+
+/* study card */
+.sc{padding:20px;border-radius:20px;min-height:320px;display:flex;flex-direction:column;gap:12px}
+.sc h2{font-size:22px;font-weight:800}
+.sc .body{font-size:16.5px;max-width:65ch}
+.sc ul{margin:6px 0;padding-left:20px}
+.sc li{margin:4px 0}
+.tip{background:var(--soft);border-radius:12px;padding:10px 12px;font-size:14.5px}
+.tip b{color:var(--c3)}
+.dots{display:flex;gap:4px;flex-wrap:wrap}
+.dots i{width:10px;height:10px;border-radius:50%;background:var(--line);display:block}
+.dots i.on{background:var(--c1)} .dots i.cur{outline:2px solid var(--ink);outline-offset:1px}
+.tbl{overflow-x:auto;border:1.5px solid var(--line);border-radius:10px}
+.tbl table{border-collapse:collapse;width:100%;font-size:14px;min-width:420px}
+.tbl th,.tbl td{padding:6px 10px;border-bottom:1px solid var(--line);text-align:left}
+.tbl th{background:var(--soft);font-size:12px;letter-spacing:.05em;text-transform:uppercase}
+.tbl tr:last-child td{border-bottom:0}
+
+/* quiz */
+.qtop{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+.hearts{display:flex;gap:3px;color:var(--bad);font-size:22px}
+.hearts .off{color:var(--line)}
+.q{font-size:19px;font-weight:600;line-height:1.4;margin:6px 0 16px}
+.opts{display:grid;gap:10px}
+.opt{text-align:left;background:var(--card);border:2px solid var(--line);border-radius:14px;padding:13px 16px;font-weight:500;box-shadow:0 3px 0 var(--line);min-height:50px}
+.opt:active{transform:translateY(2px);box-shadow:0 1px 0 var(--line)}
+.opt.ok{border-color:var(--ok);background:var(--oks);box-shadow:0 3px 0 var(--ok)}
+.opt.no{border-color:var(--bad);background:var(--bads);box-shadow:0 3px 0 var(--bad)}
+.opt.sel{border-color:var(--c2);background:var(--c2s);box-shadow:0 3px 0 var(--c2)}
+.opt.done{border-color:var(--ok);background:var(--oks);box-shadow:none;opacity:.75;pointer-events:none}
+.opt[disabled]{pointer-events:none}
+.fb{margin-top:16px;border-radius:14px;padding:14px 16px;display:grid;gap:10px}
+.fb.ok{background:var(--oks);border:2px solid var(--ok)}
+.fb.no{background:var(--bads);border:2px solid var(--bad)}
+.fb b.h{font-size:18px}
+.fb.ok b.h{color:var(--ok)} .fb.no b.h{color:var(--bad)}
+.numin{width:100%;font:inherit;font-size:22px;font-weight:700;font-family:var(--f-mono);padding:12px 14px;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--ink)}
+.mt{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.mt .col{display:grid;gap:8px;align-content:start}
+.mt .opt{padding:10px 12px;font-size:14.5px}
+.ordrow{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;min-height:46px;padding:8px;border:2px dashed var(--line);border-radius:12px}
+.chip{border:2px solid var(--line);background:var(--card);border-radius:10px;padding:8px 12px;font-weight:600;box-shadow:0 3px 0 var(--line)}
+.chip.picked{border-color:var(--c2);background:var(--c2s);box-shadow:0 3px 0 var(--c2)}
+.chip[disabled]{opacity:.35;pointer-events:none}
+.shake{animation:shake .35s}
+@keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.bounce{animation:pop .5s}
+@keyframes pop{0%{transform:scale(.6);opacity:0}70%{transform:scale(1.12)}100%{transform:scale(1);opacity:1}}
+@media (prefers-reduced-motion:reduce){.shake,.bounce{animation:none}.bar>div{transition:none}}
+
+.result{text-align:center;display:grid;gap:14px;justify-items:center;padding:28px 16px}
+.result .big{display:flex;gap:6px;font-size:54px;color:var(--c4)}
+.result .big .off{color:var(--line)}
+.kpis{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.kpi{background:var(--soft);border-radius:12px;padding:8px 14px;font-weight:700}
+
+/* lab */
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:var(--soft);border-radius:14px;padding:5px}
+.seg button{border:0;background:transparent;border-radius:10px;padding:9px;font-weight:700;color:var(--ink2)}
+.seg button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.15)}
+.ctl{display:grid;gap:4px}
+.ctl label{display:flex;justify-content:space-between;font-weight:600;font-size:14px}
+input[type=range]{width:100%;accent-color:var(--c1);height:28px}
+canvas{width:100%;border-radius:14px;background:var(--soft);display:block;touch-action:none}
+.stepper{display:flex;align-items:center;gap:10px}
+.stepper b{font-family:var(--f-mono);font-size:22px;min-width:2ch;text-align:center}
+.info{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
+.info div{background:var(--soft);border-radius:10px;padding:8px 10px;font-size:13px;color:var(--ink2)}
+.info div b{display:block;font-size:18px;color:var(--ink);font-family:var(--f-mono)}
+.atomwrap{display:grid;grid-template-columns:auto 1fr;gap:16px;align-items:center}
+@media (max-width:520px){.atomwrap{grid-template-columns:1fr;justify-items:center}}
+.sym{width:104px;height:116px;border-radius:14px;background:var(--c1);color:var(--on);font-family:var(--f-mono);position:relative;display:grid;place-items:center}
+.sym .m{position:absolute;left:8px;top:6px;font-size:13px;font-weight:700}
+.sym .zz{position:absolute;left:8px;bottom:6px;font-size:13px;font-weight:700}
+.sym .ss{font-size:46px;font-weight:700;letter-spacing:-.05em}
+.tag{display:inline-block;border-radius:999px;padding:3px 10px;font-size:13px;font-weight:700}
+.tag.ok{background:var(--oks);color:var(--ok)} .tag.no{background:var(--bads);color:var(--bad)}
+
+/* notes */
+details{border:1.5px solid var(--line);border-radius:14px;background:var(--card);overflow:hidden}
+details+details{margin-top:8px}
+summary{padding:12px 14px;font-weight:700;cursor:pointer;list-style:none;display:flex;gap:10px;align-items:center}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"+";margin-left:auto;font-family:var(--f-mono);color:var(--ink2)}
+details[open]>summary::after{content:"–"}
+details .in{padding:0 14px 14px}
+.search{width:100%;font:inherit;padding:12px 14px;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--ink)}
+.tsec{margin:20px 0 8px;display:flex;gap:10px;align-items:center}
+.tsec .tile{width:44px;height:48px;padding:3px 5px}
+.tsec .tile .s{font-size:18px}.tsec .tile .z{font-size:9px}.tsec .tile .n{display:none}
+
+/* tab bar */
+nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:25;background:var(--card);border-top:1.5px solid var(--line);
+  padding:6px max(12px,env(safe-area-inset-right,0px)) calc(6px + env(safe-area-inset-bottom,0px)) max(12px,env(safe-area-inset-left,0px))}
+nav.tabs .in{max-width:760px;margin:0 auto;display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+nav.tabs button{border:0;background:transparent;border-radius:12px;padding:8px 4px;font-weight:700;font-size:13px;color:var(--ink2);display:grid;gap:2px;justify-items:center}
+nav.tabs button svg{width:24px;height:24px}
+nav.tabs button.on{background:var(--c1s);color:var(--c1)}
+.back{border:0;background:none;font-weight:700;color:var(--ink2);padding:6px 0;display:inline-flex;gap:6px;align-items:center}
+.sp{height:6px}
+</style>
+
+<div class="top"><div class="wrap"><div class="row">
+  <div class="brand"><i>Ch</i><span>Атомын аялал</span></div>
+  <div class="xp"><div class="t"><b id="lvname">Атом</b><span id="xptxt">0 XP</span></div><div class="bar"><div id="xpbar" style="width:0"></div></div></div>
+  <div class="streak" id="streak" title="Дараалсан өдөр"></div>
+  <button class="theme" id="themebtn" aria-label="Дэвсгэр солих"><svg class="ic" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 9 9c-5 1-10-4-9-9z"/></svg></button>
+</div></div></div>
+<main class="wrap" id="app"></main>
+<nav class="tabs"><div class="in" id="tabs"></div></nav>
+
+<script>
+/* ===== helpers ===== */
+const $=s=>document.querySelector(s);
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const IC={
+ heart:'<svg class="ic" viewBox="0 0 24 24"><path d="M12 21C5 16.5 2 12.5 2 8.8 2 6 4.1 4 6.7 4c1.9 0 3.7 1 5.3 3C13.6 5 15.4 4 17.3 4 19.9 4 22 6 22 8.8c0 3.7-3 7.700-10 12.200z"/></svg>',
+ star:'<svg class="ic" viewBox="0 0 24 24"><polygon points="12,2 15,9 22,9.5 16.5,14 18.5,21 12,17 5.5,21 7.5,14 2,9.5 9,9"/></svg>',
+ flame:'<svg class="ic" viewBox="0 0 24 24"><path d="M12 2c1 4 5 6 5 11a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 3 2 3 0-4-1-6 1-10z"/></svg>',
+ bolt:'<svg class="ic" viewBox="0 0 24 24"><path d="M13 2 4 14h6l-1 8 9-12h-6z"/></svg>',
+ map:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7zm0 9.500A2.500 2.500 0 1 1 12 6.500a2.500 2.500 0 0 1 0 5z"/></svg>',
+ flask:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M9 2h6v2h-1v5.500l5.500 9.500A2 2 0 0 1 17.800 22H6.200a2 2 0 0 1-1.700-3L10 9.500V4H9z"/></svg>',
+ book:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M5 3h12a2 2 0 0 1 2 2v16H7a2 2 0 0 1-2-2zm2 2v12.300A2 2 0 0 1 8 17h9V5z"/></svg>'
+};
+
+/* ===== persistent progress (per viewer) ===== */
+const KEY='atomyn-ayalal-v1';
+let P={xp:0,cards:{},stars:{},streak:0,last:''};
+try{const s=localStorage.getItem(KEY);if(s)P=Object.assign(P,JSON.parse(s))}catch(e){}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(P))}catch(e){}}
+(function touch(){
+  const d=new Date(),f=x=>x.toISOString().slice(0,10),today=f(d),y=new Date(d.getTime()-864e5);
+  if(P.last!==today){P.streak=(P.last===f(y))?P.streak+1:1;P.last=today;save()}
+})();
+const LV=['Атом','Протон','Электрон','Молекул','Изотоп','Галоген','Язгууртан хий','Шилжилтийн металл','Менделеев'];
+const lvl=()=>Math.min(Math.floor(P.xp/150),LV.length-1);
+
+/* ===== question constructors ===== */
+const M=(q,a,w,e)=>({t:'mc',q,a,w,e});
+const T=(q,a,e)=>({t:'tf',q,a,e});
+const N=(q,a,e,u='',tol=0)=>({t:'num',q,a,e,u,tol});
+const O=(q,items,e)=>({t:'ord',q,items,e});
+const X=(q,pairs,e)=>({t:'mt',q,pairs,e});
+
+/* ===== CONTENT ===== */
+const TOPICS=[
+{id:'t1',num:'1.1',title:'Бодисын төлөв, төлөвийн шилжилт',pages:'6–15-р хуудас',z:1,sym:'H',nm:'Устөрөгч',c:'c1',
+cards:[
+{h:'Молекул кинетикийн онол',b:`<p><mark>Молекул кинетикийн онол</mark> нь бодис хөдөлгөөнтэй жижиг хэсгүүдээс хэрхэн тогтдог, мөн эдгээр жижиг хэсгийн <b>таталцлын хүч</b> ба түүнтэй холбоотой <b>энергийн</b> асуудлыг судалдаг онол юм.</p><p>Бодис яагаад <b>хатуу, шингэн, хий</b> төлөвт оршдог, нэг төлөвөөс нөгөөд яагаад шилждэг, тухайн төлөвийн шинж чанарыг тайлбарлахад хэрэглэнэ. 7-р ангийн “бодисын жижиг хэсгийн онол” нь үүний хялбаршуулсан гол санаа.</p>`,k:'Агаар халахад молекулын кинетик энерги өсч, зай нэмэгдэн нягт буурна → халуун агаар дээшилнэ, хүйтэн агаар доошилно (гэрийн хаяавчийн сэрүүн).'},
+{h:'Онолын 4 гол санаа',b:`<ol><li><mark>Бодис жижиг хэсгүүдээс</mark> (атом, молекул, эсвэл ион) тогтоно. Жишээ: хоолны давс — <b>ион</b>; алмаз — <b>атом</b>; ус, хүчилтөрөгч — <b>молекул</b>.</li><li>Жижиг хэсгүүд хоорондоо <b>зайтай</b>, тодорхой хурдтай <b>тасралтгүй хөдөлдөг</b> тул <mark>хөдөлгөөний кинетик энергитэй</mark>.</li><li>Жижиг хэсгүүд <b>таталцах хүчээр</b> холбогдсон тул <mark>харилцан үйлчлэлийн потенциал энергитэй</mark>. Таталцлын хүчээс хамаарч бодис хий, шингэн, хатуу төлөвт оршино.</li><li>Бодисыг <b>халаах, хөргөхөд</b> кинетик энерги өөрчлөгдөнө. Гаднаас дулаан өгч кинетик энергид хувиргах, эсвэл кинетик энергийг дулаанд хувиргаж алдсанаар <mark>төлөвийн шилжилт</mark> хийгдэнэ.</li></ol>`},
+{h:'Кинетик загвар',b:`<p>Жижиг хэсгүүдийг (атом, молекул, ион) <b>бөмбөлгөөр</b> дүрсэлж, бодисын бүтцийг харуулсан загварыг <mark>кинетик загвар</mark> гэнэ.</p><p>Тээврийн зүйрлэл:</p><ul><li><b>Хурдны зам</b> — машинууд маш хурдтай, хоорондоо хол → <b>хий</b>.</li><li><b>Хотын төв зам</b> — ~3 м зайтай, тодорхой хурдтай → <b>шингэн</b>.</li><li><b>Түгжрэл</b> — хэт ойр, маш бага хурд → <b>хатуу</b> (хэлбэлзэнэ).</li></ul>`},
+{h:'Хатуу бодис',b:`<ul><li>Жижиг хэсгүүд <mark>маш хүчтэй таталцах хүчээр</mark> холбогдсон.</li><li><b>Кинетик энерги &lt; потенциал энергиэс олон дахин бага.</b></li><li>Хоорондын зай <b>маш бага</b>; тодорхой байрлалд оршиж, байрлалаа өөрчлөхгүй, зөвхөн <mark>хэлбэлзэх хөдөлгөөн</mark> хийнэ → орон зайд <b>эмх цэгцтэй</b>.</li><li>Шинж: <b>тодорхой хэлбэр дүрстэй, эзлэхүүнтэй, урсдаггүй, шахагддаггүй</b>.</li></ul>`},
+{h:'Шингэн бодис',b:`<ul><li>Таталцах хүч хатуугаас <b>сул</b>.</li><li><b>Кинетик энерги ≈ потенциал энергитэй жишихүйц</b> хэмжээтэй.</li><li>Зай хатуугаас их. Жижиг хэсгүүд бие биеийнхээ эргэн тойронд байрлалаа өөрчилж <b>эмх замбараагүй хөдлөн мөргөлддөг</b>, гэхдээ бие биеэсээ <mark>харилцан хамааралтай</mark> шилждэг.</li><li>Шинж: <b>эзлэхүүнтэй, урсамтгай, шахагддаггүй</b>; өөрийн хэлбэр дүрсгүй — <mark>савныхаа хэлбэрийг дагана</mark>.</li></ul>`},
+{h:'Хий бодис',b:`<ul><li>Жижиг хэсгүүдийн хооронд таталцах хүч <mark>тооцохооргүй бага, маш сул</mark>.</li><li><b>Кинетик энерги &gt; потенциал энергиэс олон дахин их.</b></li><li>Зай шингэнээс <b>маш их</b>. Хэсгүүд орон зайд <mark>чөлөөтэй, бие биеэсээ үл хамааран</mark>, эмх замбараагүй хөдөлж, хоорондоо болон савны ханатай тасралтгүй мөргөлдөнө.</li><li>Шинж: <b>тодорхой хэлбэр дүрс үүсгэдэггүй, эзлэхүүн нь савныхаа хэмжээгээр өөрчлөгддөг, урсамтгай, шахагддаг</b>.</li></ul>`},
+{h:'Бодисын төлөвийн шилжилт',b:`<p>Төлөвийн шилжилт нь <b>хайлах, хөлдөх, буцлах, конденсацлагдах</b> физик үзэгдлээр илэрнэ.</p><p><b>Усны эргэлт:</b></p><ul><li>Нарны дулаанаар ус <b>ууршина</b> → усны уур дээшилж, хөрч <b>конденсацлагдан</b> усан дусал → <b>үүл, манан</b>.</li><li>Дусал томорч жингээ даахгүй газарт буух → <b>бороо</b>.</li><li>Үүл, манан дахь дусал температур огцом буурахад <b>хөлдөж</b> хур тунадас → <b>цас</b>.</li><li>Цас нарны дулаанаар <b>хайлж</b> ус болно.</li></ul>`},
+{h:'Хайлах ба хөлдөх',b:`<ul><li>Гаднаас өгсөн дулаан хатуу бодисын жижиг хэсгүүдийн <b>хурдыг ихэсгэж</b>, таталцах хүчийг <b>сулруулахад</b> зарцуулагдана → <mark>хайлна</mark>.</li><li>Халах үед температур өснө. <mark>Хайлж эхлэхээс дуустал температур тогтмол</mark> — өгсөн дулаан таталцлыг сулруулахад зарцуулагдаж байгаагийн шинж. Энэ температур — <b>хайлах цэг</b>.</li><li><mark>Хайлах — эндотермийн процесс</mark> (энерги шингээнэ). <mark>Хөлдөх — экзотермийн процесс</mark> (энерги алдана).</li><li>Хайлахдаа шингээсэн энерги = хөлдөхдөө алдсан энерги тул <mark>хөлдөх температур = хайлах цэг</mark>.</li></ul>`},
+{h:'Буцлах ба конденсац',b:`<ul><li>Гаднаас өгсөн дулаан шингэний жижиг хэсгүүдийн таталцлыг сулруулахад зарцуулагдаж <mark>буцалж</mark> хий болно.</li><li>Буцалж эхлэхээс бүрэн ууршиж дуустал <b>температур тогтмол</b> (<b>буцлах цэг</b>).</li><li><mark>Буцлах — эндотерм</mark>; <mark>конденсац (хий → шингэн) — экзотерм</mark>.</li><li>Буцлахдаа шингээсэн энерги = конденсацлахдаа алдсан энерги тул <mark>конденсацийн температур = буцлах цэг</mark>.</li></ul><div class="tbl"><table><tr><th>Шилжилт</th><th>Чиглэл</th><th>Энерги</th></tr><tr><td>Хайлах</td><td>хатуу → шингэн</td><td>шингээнэ (эндотерм)</td></tr><tr><td>Хөлдөх</td><td>шингэн → хатуу</td><td>ялгарна (экзотерм)</td></tr><tr><td>Буцлах</td><td>шингэн → хий</td><td>шингээнэ (эндотерм)</td></tr><tr><td>Конденсац</td><td>хий → шингэн</td><td>ялгарна (экзотерм)</td></tr></table></div>`},
+{h:'Халах / хөлдөх график',b:`<p>Температур–хугацааны графикт:</p><ul><li><b>Налуу хэсэг</b> — бодис халж байна, хурд ихэсч байна (температур өснө).</li><li><b>Хэвтээ (тэгш) хэсэг</b> — төлөвийн шилжилт (хайлах / буцлах) явагдаж байна, температур тогтмол.</li></ul><p>Хөргөх үед (хөлдөх, конденсац) график эсрэгээр: тэгш хэсэг нь хөлдөх цэг / конденсацийн цэг дээр.</p>`},
+{h:'Хийн шинж чанар',b:`<p>Хий молекулуудын хооронд таталцах хүч бараг байхгүй, хоорондоо маш хол тул <mark>шахагдана</mark>. Жишээ: тасалгааны температурт 150 атм-ийн даралтад хүчилтөрөгчийн эзлэхүүнийг <b>1000 л-ээс 7 л</b> хүртэл бууруулж болно.</p><p>Хий нь гадаад даралт, температурын нөлөөгөөр <b>тэлэх ба агших</b> шинжээрээ хатуу, шингэнээс ялгаатай.</p>`},
+{h:'Даралт – температур – эзлэхүүн',b:`<ul><li><mark>Даралт ↔ температур</mark> (эзлэхүүн тогтмол, битүү сав): T↑ → хурд↑ → нэгж хугацаанд хананы нэгж талбайг мөргөх хэсгийн тоо↑ → <b>даралт↑</b>. Иймд хийн баллоныг нартай дулаан газар удаан тавьж болохгүй.</li><li><mark>Даралт ↔ эзлэхүүн</mark> (температур тогтмол): V↓ → мөргөх хэсгийн тоо↑ → <b>даралт↑</b> (тариурын бүлүүрийг дарахад мэдрэгдэнэ).</li><li><mark>Эзлэхүүн ↔ температур</mark> (даралт тогтмол): T↑ → хурд↑ → хоорондын зай↑ → хий тэлж <b>эзлэхүүн↑</b>; даралт тогтмол. T↓ бол эзлэхүүн багасна.</li></ul>`,k:'Халаавал хурд ↑. Жижиг сав → илүү олон мөргөлдөлт → даралт ↑.'},
+{h:'Дэд бүлгийн дүгнэлт (1.1)',b:`<ul><li>Бодис дахь жижиг хэсгүүд хоорондын <b>таталцлын хүчээс</b> хамаарч хий, шингэн, хатуу төлөвт оршино.</li><li>Гаднаас өгсөн дулаан таталцлын хүчийг таслахад зарцуулагдсанаар төлөвийн шилжилт хийгдэнэ.</li><li>Хайлах ба буцлах — <b>эндотерм</b>; хөлдөх ба конденсац — <b>экзотерм</b>.</li><li>Хийн даралт, эзлэхүүн, температурын харилцан хамаарал нь жижиг хэсгүүдийн <b>хөдөлгөөний хурд, хоорондын зай, таталцах хүчээр</b> тодорхойлогдоно.</li></ul>`}
+],
+qs:[
+M('Молекул кинетикийн онол юуг тайлбарладаг вэ?','Бодис яагаад хатуу, шингэн, хий төлөвт оршиж, нэг төлөвөөс нөгөөд шилждэгийг',['Химийн урвалын тэгшитгэл бичих дүрмийг','Атомын цөмийн бүтцийг','Элементүүдийн үелэх хүснэгтийн байрлалыг'],'Энэ онол бодисын төлөв, төлөвийн шилжилт, шинж чанарыг жижиг хэсгүүдийн хөдөлгөөн, таталцлаар тайлбарладаг.'),
+X('Бодис бүрийг бүрдүүлэгч жижиг хэсгийн төрөлтэй тохируул',[['Хоолны давс','Ион'],['Алмаз','Атом'],['Ус','Молекул'],['Хүчилтөрөгч','Молекул']],'Давс — ион, алмаз — атом, ус ба хүчилтөрөгч — молекулаас тогтоно.'),
+M('Жижиг хэсгүүд тасралтгүй хөдөлдөг тул ямар энергитэй вэ?','Хөдөлгөөний кинетик энергитэй',['Зөвхөн потенциал энергитэй','Цөмийн энергитэй','Энергигүй'],'Хөдөлгөөн → кинетик энерги.'),
+M('Жижиг хэсгүүд хоорондоо таталцдаг тул ямар энергитэй вэ?','Харилцан үйлчлэлийн потенциал энергитэй',['Кинетик энергигүй','Дулааны энергигүй','Цахилгаан энергитэй'],'Таталцал → потенциал энерги.'),
+M('Хатуу бодист кинетик ба потенциал энергийн харьцаа аль вэ?','Кинетик нь потенциалаас олон дахин бага',['Кинетик нь потенциалаас олон дахин их','Хоёр нь жишихүйц','Кинетик нь потенциалтай тэнцүү'],'Хатуу: таталцал хамгийн хүчтэй → потенциал давамгайлна.'),
+M('Шингэнд кинетик ба потенциал энергийн харьцаа аль вэ?','Хоёр нь жишихүйц хэмжээтэй',['Кинетик нь олон дахин бага','Кинетик нь олон дахин их','Потенциал энерги огт байхгүй'],'Шингэн: кинетик ≈ потенциал.'),
+M('Хийд кинетик ба потенциал энергийн харьцаа аль вэ?','Кинетик нь потенциалаас олон дахин их',['Кинетик нь олон дахин бага','Хоёр нь жишихүйц','Хоёулаа тэг'],'Хий: таталцал маш сул → кинетик давамгайлна.'),
+X('Төлөв бүрийн шинжийг тохируул',[['Хатуу','Тодорхой хэлбэр, эзлэхүүнтэй; урсдаггүй'],['Шингэн','Эзлэхүүнтэй; урсамтгай; савныхаа хэлбэрийг дагана'],['Хий','Эзлэхүүн нь савныхаа хэмжээ; шахагдана']],'Хатуу — хэлбэр, эзлэхүүн тогтмол. Шингэн — эзлэхүүн тогтмол, хэлбэр савныхаа. Хий — хэлбэр, эзлэхүүн аль аль нь савныхаа.'),
+T('Шингэн бодис шахагддаг.',false,'Шингэн шахагддаггүй тул эзлэхүүн нь өөрчлөгддөггүй.'),
+T('Хий бодис тодорхой хэлбэр дүрс үүсгэдэггүй.',true,'Хийн хэсгүүд савын бүх эзлэхүүнд тархана.'),
+T('Хатуу бодисын жижиг хэсгүүд байрлалаа өөрчлөхгүй, зөвхөн хэлбэлзэнэ.',true,'Тиймээс хатуу бодис эмх цэгцтэй.'),
+M('Хатуу бодис хайлах үед температур яагаад тогтмол байдаг вэ?','Өгсөн дулаан хэсгүүдийн таталцлыг сулруулахад зарцуулагддаг',['Дулаан огт шингэдэггүй','Хэсгүүд хөдлөхөө зогсдог','Дулаан хөрөх тусам ялгардаг'],'Хайлах үед дулаан таталцлыг таслахад явдаг, хурд (температур) өсөхгүй.'),
+X('Процесс бүрийн энергийн өөрчлөлтийг тохируул',[['Хайлах','Энерги шингээнэ (эндотерм)'],['Буцлах','Энерги шингээнэ (эндотерм)'],['Хөлдөх','Энерги алдана (экзотерм)'],['Конденсац','Энерги алдана (экзотерм)']],'Хатуу→шингэн→хий чиглэлд дулаан шингээнэ; эсрэг чиглэлд ялгаруулна.'),
+M('Бодис хөлдөх үеийн температур нь юутай ижил байдаг вэ?','Хайлах цэгтэй',['Буцлах цэгтэй','Өрөөний температуртай','Конденсацийн цэгтэй'],'Хайлахад шингээсэн энерги = хөлдөхөд алдсан энерги.'),
+M('Бодис конденсацлагдах үеийн температур нь юутай ижил вэ?','Буцлах цэгтэй',['Хайлах цэгтэй','Хөлдөх цэгтэй','Үргэлж 0°C'],'Буцлахад шингээсэн энерги = конденсацлахад алдсан энерги.'),
+O('Хатуу бодисыг халаах үеийн температурын өөрчлөлтийг дарааллаар нь байрлуул',['Хатуу халж, температур өснө','Хайлж эхэлнэ — температур тогтмол','Бүрэн хайлж дуусна','Шингэн халж, температур дахин өснө'],'Налуу → тэгш (хайлалт) → налуу.'),
+M('Усны эргэлтэд үүл, манан яаж үүсдэг вэ?','Усны уур дээшилж хөрөөд конденсацлагдан усан дусал үүсгэнэ',['Мөс хайлж','Усан дусал хөлдөж','Хий задарч'],'Ууршилт → конденсац.'),
+M('Цас яаж үүсдэг вэ?','Үүл, манан дахь усан дусал температур огцом буурахад хөлдөж',['Бороо хайлж','Усны уур шууд буцалж','Агаар шингэрч'],'Хөлдөх шилжилт.'),
+M('Бороо яаж үүсдэг вэ?','Үүл үүсгэсэн усан дуслууд томорч жингээ даахгүй газарт бууж',['Цас хайлж агаарт','Мөндөр буцалж','Усны уур хөлдөж'],'Дусал томорч унана.'),
+M('Эзлэхүүн тогтмол битүү савд хийн температурыг ихэсгэхэд даралт яагаад ихэсдэг вэ?','Хурд ихсэж, ханыг мөргөх хэсгийн тоо нэгж хугацаанд олширдог',['Хийн масс ихсэдэг','Хэсгүүд хоорондоо илүү таталцдаг','Хэсгүүд хөдлөхөө больдог'],'Илүү олон, илүү хүчтэй мөргөлдөлт.'),
+M('Температур тогтмол үед хийн эзлэхүүнийг багасгахад даралт яагаад ихсэх вэ?','Нэгж талбайн ханыг мөргөх хэсгийн тоо олширно',['Хэсгүүд хурдасна','Хэсгүүд таталцана','Хий шингэрнэ'],'Жижиг сав → илүү олон мөргөлдөлт.'),
+M('Даралт тогтмол үед хийн температурыг ихэсгэвэл эзлэхүүн яах вэ?','Ихэснэ',['Багасна','Өөрчлөгдөхгүй','Тэг болно'],'Хурд↑ → зай↑ → хий тэлнэ.'),
+T('Даралт тогтмол үед хийн температурыг бууруулбал эзлэхүүн багасна.',true,'Хурд буурч, хэсгүүд ойртоно.'),
+M('Хийтэй баллоныг нартай газар удаан тавьж болохгүй. Яагаад?','Температур өсөхөд даралт ихсэж дэлбэрч болно',['Хий шингэрнэ','Хий үнэргүй болно','Баллон хөнгөрнө'],'Эзлэхүүн тогтмол → T↑ → P↑.'),
+M('Халуун агаар яагаад дээшилдэг вэ?','Кинетик энерги ихсэж хоорондын зай нэмэгдэн нягт нь багасдаг',['Молекул нь хөнгөн болдог','Молекул тоо нь ихэсдэг','Таталцал нэмэгддэг'],'Сийрэг, нягт багатай агаар дээшилнэ.'),
+N('Хүчилтөрөгчийг 150 атм-д шахахад 1000 л нь 7 л болдог. Эзлэхүүн ойролцоогоор хэд дахин багассан бэ? (бүхэл тоо)',143,'1000 ÷ 7 ≈ 143 дахин.','дахин',2),
+M('Кинетик загвар гэж юу вэ?','Жижиг хэсгийг бөмбөлгөөр дүрсэлсэн бодисын бүтцийн загвар',['Химийн урвалын бичлэг','Атомын цөмийн загвар','Үелэх хүснэгт'],'Бөмбөлөг = атом, молекул, ион.'),
+M('Температур–хугацааны графикийн хэвтээ (тэгш) хэсэг юуг илтгэх вэ?','Төлөвийн шилжилт явагдаж байна (температур тогтмол)',['Бодис хөргөж байна','Бодис халж байна','Дулаан алга'],'Дулаан таталцлыг сулруулахад зарцуулагдана.'),
+M('Спирт −114°C-д хайлж, 78°C-д буцалдаг. 20°C-д ямар төлөвт вэ?','Шингэн',['Хатуу','Хий','Плазм'],'−114 < 20 < 78 → шингэн.'),
+M('Спирт −130°C-д ямар төлөвт вэ?','Хатуу',['Шингэн','Хий','Хатуу ба хий'],'−130 < −114 (хайлах цэг) → хатуу.'),
+M('Төлөвийн шилжилт яаж хийгддэг вэ?','Хүрэлцэхүйц дулааныг гаднаас өгч кинетик энергид хувиргах, эсвэл кинетик энергийг дулаанд хувиргаж алдах замаар',['Бодисын масс өөрчлөгдөх замаар','Атом задрах замаар','Бодис хөдлөхөө зогсох замаар'],'Энерги авах эсвэл алдах нь шилжилтийг хийнэ.')
+]},
+
+{id:'t2',num:'1.2',title:'Диффуз, диффузийн хурд',pages:'16–25-р хуудас',z:35,sym:'Br',nm:'Бром',c:'c2',
+cards:[
+{h:'Диффуз гэж юу вэ?',b:`<p><mark>Хоёр буюу түүнээс дээш бодисын жижиг хэсгүүдийн эмх замбараагүй хөдөлгөөний дүнд хоорондоо холилдон тархах үзэгдлийг диффуз гэнэ.</mark></p><p>Жишээ: өрөөний буланд тавьсан үнэр нөгөө буланд ирэх; цай хандлах; хүж уугих; үйлдвэрийн яндангийн утаа алга болох; усанд бэх дусаахад жигд тархах.</p><p>Жижиг хэсэг ийм оршин буйг диффузээр нотолдог. Диффуз нь <b>хий, шингэн дэх жижиг хэсгийн хөдөлгөөнийг батлана</b> (агаар дахь усны жижиг хэсгийг жирийн микроскопоор харж чадахгүй).</p>`,k:'Диффуз = “атом, молекулын хөл” — хими, биологийн хувирал энэ тусламжтайгаар бие биеэ олдог.'},
+{h:'Диффузийн онцлог',b:`<ul><li>Жижиг хэсгүүд <mark>их концентрацтай мужаас бага концентрацтай муж руу аяндаа</mark> шилждэг.</li><li>Диффузийн дүнд аль ч хэсэгт уусмалын <mark>концентрац адил</mark> болно (уусмал нэг өнгөтэй, цааш өөрчлөгдөхгүй).</li><li><mark>Хатуу төлөвт диффуз явагдахгүй.</mark></li><li>Шингэн дэх диффуз <mark>хий дэх диффузээс удаан</mark> явагдана.</li></ul>`},
+{h:'Шингэн ба хий дэх диффуз',b:`<p><b>Шингэнд:</b> усанд бэх дусаахад хэсэг хугацааны дараа жигд тархана. Өнгөт ба өнгөгүй шингэний хил дээр цөөн хэсэг харилцан дээш доош шилжиж, хоёр үе жигд болтол үргэлжилнэ.</p><p><b>Хийд:</b> үнэртэй жижиг хэсгүүд бүх чиглэлд эмх замбараагүй хөдөлж, агаарын хэсгүүдтэй мөргөлдөн тархана. Үнэр <mark>шулуун замаар биш, эмх замбараагүй</mark> тархдаг.</p><p>Жишээ: никель (II)-ийн сульфатын давс усанд уусах үеийн диффуз; кофены үнэр; аммиакийн үнэр.</p>`},
+{h:'NH₃ + HCl туршилт',b:`<p>Хоёр талаас онгорхой шилэн хоолойн нэг үзүүрт <b>давсны хүчил</b> (HCl), нөгөө үзүүрт <b>аммиак</b> (NH₃)-ийн уусмалаар норгосон хөвөн тавина.</p><p><mark>Аммиак + устөрөгчийн хлорид → аммоны хлорид</mark> (цагаан, хатуу).</p><ul><li>Цагаан <b>цагариг</b> шууд биш, хэсэг хугацааны дараа үүснэ.</li><li>Цагариг <mark>устөрөгчийн хлоридод ойр</mark> талд үүснэ.</li><li>Учир: Mr(HCl) = <b>36.5</b>, Mr(NH₃) = <b>17.0</b> → HCl нь <mark>2.15 дахин хүнд</mark> тул <b>удаан</b> диффузлэнэ.</li><li>Аммиакийн савыг халуун өдөр халаах аюултай — даралт ихсэж сав дэлбэрч болно.</li></ul>`,k:'Хүнд молекул = удаан. HBr (≈81) байсан бол цагариг бүр ч HBr талд ойр үүснэ.'},
+{h:'Диффузийн хурд',b:`<p>Диффуз хэр хурдан, удаан явагдаж байгааг <mark>диффузийн хурд</mark>аар илэрхийлнэ.</p><p><mark>Диффузийн хурд хийн молекул массаас урвуу хамааралтай.</mark> Жижиг хэсгийн масс ихсэхэд хөдлөх хурд буурах тул диффузийн хурд буурна. Бүх хийд диффузийн хурд өөр өөр.</p>`},
+{h:'Хурдад нөлөөлөх хүчин зүйл',b:`<div class="tbl"><table><tr><th>Хүчин зүйл</th><th>Нөлөө</th><th>Яагаад</th></tr><tr><td>Температур ↑</td><td>хурд ↑ (шууд)</td><td>кинетик энерги, хурд ихэснэ</td></tr><tr><td>Хэсгийн масс / хэмжээ ↑</td><td>хурд ↓ (урвуу)</td><td>уусгагч дотор хөдлөх хурд буурна</td></tr><tr><td>Гадаргуугийн талбай ↑ (нунтаглах)</td><td>хурд ↑</td><td>гадаргуу дээрх хэсгүүд л эхэлж диффузлэнэ</td></tr></table></div><p>Туршилт: зэсийн сульфат (CuSO₄) <b>халуун усанд</b> хамгийн түргэн уусна. Том талстад зөвхөн гадаргуугийн хэсгүүд эхэлж диффузлэгдэнэ; нунтаглавал хурдан.</p>`},
+{h:'Броуны хөдөлгөөн',b:`<p><mark>Бодисыг бүрдүүлж буй молекулуудын мөргөлдөлтөөр үүссэн эмх замбараагүй хөдөлгөөнийг Броуны хөдөлгөөн гэнэ.</mark></p><ul><li>Агаарын азот, хүчилтөрөгчийн молекул ойролцоогоор <b>500 м/с</b> хурдтай, секундэд <b>хэдэн сая удаа</b> мөргөлдөж, тодорхой чиглэлд шилждэггүй → иймд диффуз харьцангуй <b>удаан</b>.</li><li><b>1827 он</b> — Шотландын ботаникч <b>Р.Броун</b> усны гадаргуу дээрх тоосонцорын эмх замбараагүй хөдөлгөөнийг микроскопоор илрүүлж, шингэн дэх жижиг хэсгийн хөдөлгөөнийг нотолсон.</li><li><b>96 жилийн дараа, 1923 онд</b> Америкийн математикч <b>Н.Вернер</b> ажиглалтыг нотолж, тоосонцорыг усны жижиг, хурдан хөдөлгөөнтэй хэсгүүд байнга мөргөлддөг гэж тайлбарласан.</li></ul>`},
+{h:'Диффуз — химийн ба биологийн ач холбогдол',b:`<p>Диффуз нь химийн үзэгдлээс гадна <b>биологид</b> түгээмэл: амьд организмын эсэд бодис нэвчих, эсээс бодис гадагшлах. Эсийн дотор хүчилтөрөгчийн молекул олон, гадна цөөн байвал диффузийн дараа дотор, гадна <mark>адил тооны</mark> молекул болно. Үүнийг шоо төмсөнд калийн перманганат диффузлэхээр харуулж болно.</p><p>Хартугалганы нитрат + калийн иодид уусмал Петрийн аяганд диффузлэж хоорондоо хэлцэхэд <b>шар тунадас</b> (хартугалганы иодид) үүснэ.</p>`},
+{h:'Дэд бүлгийн дүгнэлт (1.2)',b:`<ul><li>Жижиг хэсгийн <b>масс ихсэхэд</b> хөдөлгөөний хурд буурах тул диффузийн хурд <b>буурдаг</b>.</li><li>Диффузийн хурд <b>температураас шууд</b> хамаарна.</li><li>Диффузийн хурд жижиг хэсгийн <b>хэмжээнээс урвуу</b> хамаарна.</li></ul>`}
+],
+qs:[
+M('Диффуз гэж юу вэ?','Хоёр ба түүнээс дээш бодисын жижиг хэсгүүдийн эмх замбараагүй хөдөлгөөний дүнд холилдон тархах үзэгдэл',['Хатуу бодис хайлах үзэгдэл','Хий шингэрэх үзэгдэл','Бодис задрах урвал'],'Диффуз = холилдон тархах.'),
+M('Диффуз аль төлөвт явагдахгүй вэ?','Хатуу',['Хий','Шингэн','Хий ба шингэн'],'Хатуу бодисын хэсгүүд зөвхөн хэлбэлзэнэ.'),
+M('Диффуз аль нь хурдан явагдах вэ?','Хийд',['Шингэнд','Хатуу төлөвт','Бүгд адил'],'Хийд хэсгүүд хол зайтай, чөлөөтэй.'),
+M('Диффузээр жижиг хэсгүүд ямар чиглэлд шилждэг вэ?','Их концентрацаас бага концентрац руу',['Бага концентрацаас их концентрац руу','Зөвхөн доошоо','Зөвхөн нэг чиглэлд шулуун'],'Аяндаа их → бага.'),
+M('Диффуз дууссаны дараа уусмалын концентрац хэрхэн байх вэ?','Аль ч хэсэгт адил',['Дээд хэсэгт их','Доод хэсэгт их','Огт өөрчлөгдөхгүй'],'Уусмал нэг өнгөтэй болно.'),
+T('Шингэн дэх диффуз хий дэх диффузээс удаан явагдана.',true,'Шингэнд хэсгүүд ойр, хөдөлгөөн саатна.'),
+T('Хатуу бодист диффуз хурдан явагдана.',false,'Хатуу төлөвт диффуз явагдахгүй.'),
+T('Үнэр өрөөнд шулуун замаар тархдаг.',false,'Мөргөлдөлтөөс болж эмх замбараагүй тархдаг.'),
+M('Аммиак + устөрөгчийн хлорид → ?','Аммоны хлорид (цагаан хатуу)',['Аммоны нитрат (шингэн)','Давс ба ус','Хлорын хий'],'NH₃ + HCl → NH₄Cl.'),
+M('Шилэн хоолойд NH₄Cl-ийн цагариг аль талд ойр үүснэ вэ?','Устөрөгчийн хлоридын талд',['Аммиакийн талд','Яг голд','Хоёр талд адил'],'HCl хүнд тул удаан хөдөлнө, аммиак илүү зам туулна.'),
+N('HCl-ийн молекул масс 36.5, NH₃-ийнх 17.0. HCl нь NH₃-аас хэд дахин хүнд вэ? (аравны нэгээр)',2.15,'36.5 ÷ 17.0 ≈ 2.15 дахин.','дахин',0.03),
+M('Диффузийн хурд хийн молекул массаас хэрхэн хамаарах вэ?','Урвуу хамааралтай',['Шууд хамааралтай','Хамаарахгүй','Квадратаар шууд'],'Масс ихсэх → хурд буурах.'),
+M('Диффузийн хурд температураас хэрхэн хамаарах вэ?','Шууд хамааралтай',['Урвуу хамааралтай','Хамаарахгүй','Эхлээд өснө, дараа буурна'],'Температур↑ → кинетик энерги↑ → хурд↑.'),
+M('Диффузийн хурд жижиг хэсгийн хэмжээнээс хэрхэн хамаарах вэ?','Урвуу: хэмжээ томрох тусам хурд буурна',['Шууд хамаарна','Хамаарахгүй','Зөвхөн хийд хамаарна'],'Том хэсэг уусгагчид удаан хөдөлнө.'),
+M('Зэсийн сульфатыг нунтаглавал яагаад хурдан уусах вэ?','Гадаргуугийн талбай ихсэнэ',['Масс багасна','Температур өснө','Концентрац багасна'],'Гадаргуу дээрх хэсгүүд л эхэлж диффузлэнэ.'),
+X('Хүчин зүйл → нөлөөг тохируул',[['Температур ихсэх','Хурд ихэснэ'],['Молекул масс ихсэх','Хурд буурна'],['Хэсгийн хэмжээ томрох','Хурд буурна'],['Гадаргуугийн талбай ихсэх','Хурд ихэснэ']],'Температур, гадаргуу — шууд; масс, хэмжээ — урвуу.'),
+M('Броуны хөдөлгөөн гэж юу вэ?','Молекулуудын мөргөлдөлтөөр үүссэн эмх замбараагүй хөдөлгөөн',['Электроны цөмийг тойрох хөдөлгөөн','Хатуу бодисын хэлбэлзэл','Шулуун шугаман тархалт'],'Хэсэг бүр мөргөлдөж чиглэлээ өөрчилнө.'),
+M('1827 онд шингэн дэх жижиг хэсгийн хөдөлгөөнийг нотолсон нь хэн бэ?','Шотландын ботаникч Р.Броун',['Америкийн математикч Н.Вернер','Ж.Дальтон','Д.Менделеев'],'Усны гадаргуу дээрх тоосонцорыг микроскопоор ажигласан.'),
+M('1923 онд Броуны ажиглалтыг тайлбарласан нь хэн бэ?','Америкийн математикч Н.Вернер',['Р.Броун','Н.Бор','Э.Резерфорд'],'Тоосонцорыг усны хурдан хэсгүүд мөргөлддөг гэж тайлбарласан.'),
+N('Броуны ажиглалтаас (1827) Вернерийн тайлбар (1923) хүртэл хэдэн жил өнгөрсөн бэ?',96,'1923 − 1827 = 96 жил.','жил'),
+M('Агаар дахь азот, хүчилтөрөгчийн молекулын дундаж хурд ойролцоогоор хэд вэ?','500 м/с',['5 м/с','50 м/с','5000 м/с'],'Секундэд хэдэн сая удаа мөргөлддөг.'),
+M('Хийн молекул маш хурдан боловч диффуз харьцангуй удаан. Яагаад?','Секундэд хэдэн сая удаа мөргөлдөж, тодорхой чиглэлд шилждэггүй',['Молекулууд хөдөлдөггүй','Таталцал хүчтэй','Агаар хатуу'],'Мөргөлдөлт зөвхөн чиглэлээ өөрчилнө.'),
+M('Хартугалганы нитрат ба калийн иодидын уусмал диффузлэж хэлцэхэд юу үүснэ вэ?','Шар тунадас (хартугалганы иодид)',['Өнгөгүй хий','Цэнхэр уусмал','Хар нунтаг'],'Pb(NO₃)₂ + 2KI → PbI₂↓ + 2KNO₃.'),
+M('NH₃-д HCl-ийн оронд HBr (Mr≈81) авбал цагариг хаана үүсэх вэ?','HBr-ийн талд бүр ойр',['Аммиакийн талд ойр','Яг тэр байрлалд','Үүсэхгүй'],'HBr илүү хүнд → бүр удаан.'),
+M('Эсэд бодис диффузээр нэвчих үйл явц хэзээ зогсох вэ?','Эсийн дотор, гадна молекулын тоо адил болоход',['Эс хагарахад','Дотор нь хоосорхонд','Хэзээ ч зогсохгүй'],'Диффуз концентрацийг тэнцүүлнэ.'),
+M('Халуун өдөр аммиакийн уусмалтай савыг халаах яагаад аюултай вэ?','Даралт ихсэж сав дэлбэрч болно',['Аммиак хөлддөг','Сав хөлддөг','Аммиак үнэргүй болдог'],'T↑ → хий ихэссэн даралт.'),
+M('Усанд бүлээн ба хүйтэн усанд хүнсний будаг хаана хурдан тархах вэ?','Халуун усанд',['Хүйтэн усанд','Адил','Тархахгүй'],'Температур↑ → диффузийн хурд↑.'),
+M('Диффуз юуг нотлох боломжийг олгодог вэ?','Бодис нүдэнд үл үзэгдэх хөдөлгөөнтэй жижиг хэсгүүдээс тогтдог',['Бодис хөдөлдөггүйг','Атом хуваагддаггүйг','Хий жингүйг'],'Хэсгүүдийг нүдээр харахгүй ч диффуз нотлоно.'),
+T('Диффузийн хурд молекул массад шууд хамаарна.',false,'Урвуу хамааралтай.')
+]},
+
+{id:'t3',num:'2.1',title:'Атомын бүтэц, шинж чанар',pages:'28–47-р хуудас',z:92,sym:'U',nm:'Уран',c:'c3',
+cards:[
+{h:'Атомын тухай анхны санаа',b:`<ul><li>МЭӨ Грекийн гүн ухаантан <b>Левкипп</b>, түүний шавь <b>Демокрит</b> анх атом гэх үл хуваагдах жижиг хэсгийн санааг дэвшүүлж, атомыг нэгэн төрлийн цул гэж үзсэн.</li><li><b>1803 онд Английн Ж.Дальтон</b> бодис бүр ялгаатай жижиг хэсгүүдээс тогтохыг баталсан. Ус задлахад үүссэн хүчилтөрөгч ба устөрөгчийн <b>эзлэхүүн 1:2, масс 8:1</b> харьцаатай. Ус нь ялгагдахгүй <b>молекул</b>-аас, молекул нь <b>атом</b>-аас тогтоно. <mark>Химийн урвалаар атом устахгүй, шинээр бий болохгүй.</mark></li></ul>`},
+{h:'Катодын цацрагийн нээлт',b:`<p>1800-аад оны сүүлээр хий, шингэн, хатуу бодисоор гүйдэл нэвтрүүлэх судалгаа <mark>катодын цацрагийг</mark> нээж, атомын бүтцийн судалгааны эхлэл болсон.</p><ul><li>Агаарыг нь соруулсан <b>вакуум хоолойн</b> хоёр үзүүрт металл ялтас: <b>катод (−)</b> ба <b>анод (+)</b>.</li><li>Сөрөг цэнэгтэй катодоос эерэг анод руу цацраг урсана → <mark>катодын цацраг</mark>.</li><li>Зарим эрдэмтэд жижиг хэсгийн урсгал, зарим нь гэрлийн цацраг гэж маргаж байв.</li><li>Хэрэглээ: <b>1953 онд</b> катодын цацрагт хоолой (CRT) дээр суурилсан анхны өнгөт телевиз; фосфорын түрхлэг цацрагт гэрэлтэнэ.</li></ul>`},
+{h:'Электроны нээлт — Ж.Ж.Томсон',b:`<p>Английн физикч <b>Ж.Ж.Томсон</b> катодын цацраг нь <mark>сөрөг цэнэгтэй эгэл хэсэг — электроны урсгал</mark> гэдгийг баталсан.</p><ul><li>Нүхтэй анод, фосфорын дэлгэц ашиглав. Хий багасахад гэрэлтэх чанар буурсан ч <b>цахилгаан дамжуулах чанар хэвээр</b> → цацраг хийн молекулаас биш, катодоос.</li><li>Голд биет тавиход дэлгэц дээр <b>сүүдэр</b> үүссэн → цацраг шулуун, нүдэнд үл үзэгдэнэ.</li><li><b>Цахилгаан орон</b> эерэг ялтас руу татсан, <b>соронзон орон</b> хазайлгасан → сөрөг цэнэгтэй жижиг хэсгийн урсгал.</li><li>Цэнэг/масс харьцаа катодын металл, хийн хэмжээнээс хамаарахгүй → <b>электрон бүх атомд байна</b>, масс нь хамгийн хөнгөн атомаас олон дахин бага.</li></ul><p><b>1911 онд</b> Америкийн физикч <b>Р.Милликен</b>, <b>Х.Флетчер</b> нар электроны цэнэгийг тооцсон: <mark>1.602·10⁻¹⁹ Кл</mark>.</p>`},
+{h:'Протоны нээлт',b:`<p>Атом саармаг тул электроныг саармагжуулах <b>эерэг цэнэгтэй эгэл хэсэг</b> байх ёстой.</p><ul><li>1800-аад оны сүүлээр <b>Ю.Голдштейн</b> багажаа өөрчилж (нүхтэй катод), электроны урсгалаас <b>эсрэг чиглэлд</b> эерэг цэнэгтэй цацраг ажигласан. Цахилгаан орон сөрөг ялтас руу татсан.</li><li>Энэ цацрагийн хэсэг электроноос ойролцоогоор <mark>1840 дахин хүнд</mark>.</li><li>Ж.Ж.Томсон “эерэг цэнэгтэй цацраг” гэж нэрлэсэн; Английн физикч <b>Э.Резерфорд</b> устөрөгчийн атомын цөмийг судалж <mark>протон</mark> хэмээн нэрлэсэн.</li></ul>`},
+{h:'Цөм, нейтроны нээлт',b:`<ul><li><b>Э.Резерфорд</b> — <mark>атомын цөмийг нээсэн</mark> (1911 он: радиас цацарсан альфа туяаг алтны нимгэн ялтсанд тусган сарних үзэгдлийг судалж, атомын төвд маш жижиг цул хэсэг байгааг илрүүлсэн).</li><li>Протоны нийт масс атомын массын ~тэн хагас байв → <b>1920 онд</b> Резерфорд цөмд протоноос гадна <b>цэнэггүй, протонтой ойролцоо масстай</b> хэсэг байх ёстой гэж таамагласан.</li><li>Түүний шавь <b>Ж.Чедвик</b> <b>1932 онд</b> (альфа туяа ашиглан) таамаглалыг батлан <mark>нейтроныг нээсэн</mark>.</li></ul><p>Иймд <b>цөм = протон + нейтрон</b>, электронууд цөмийн эргэн тойронд.</p>`},
+{h:'Протон, нейтрон, электрон (хүснэгт 2.1.1)',b:`<div class="tbl"><table><tr><th>Эгэл хэсэг</th><th>Цэнэг (үнэмлэхүй)</th><th>Цэнэг (харьц.)</th><th>Масс (үнэмлэхүй)</th><th>Масс (харьц.)</th></tr><tr><td>Электрон</td><td>−1.602·10⁻¹⁹ Кл</td><td>−1</td><td>9.11·10⁻³¹ кг</td><td>1/1840 м.а.н ≈ 0</td></tr><tr><td>Протон</td><td>+1.602·10⁻¹⁹ Кл</td><td>+1</td><td>1.673·10⁻²⁷ кг</td><td>1.007 ≈ 1 м.а.н</td></tr><tr><td>Нейтрон</td><td>цэнэггүй</td><td>0</td><td>1.675·10⁻²⁷ кг</td><td>1.008 ≈ 1 м.а.н</td></tr></table></div><p>1 м.а.н = <b>1.66·10⁻²⁷ кг</b>. Протон ≈ нейтрон; электрон нь тэднээс ~<b>1840 дахин хөнгөн</b>.</p>`},
+{h:'Цөм ба атомын цэнэг, масс',b:`<ul><li><mark>Цөм эерэг цэнэгтэй</mark>; цэнэг нь <b>нийт протоны цэнэгийн нийлбэр</b> (протоны тоо).</li><li><mark>Цөмийн масс</mark> = протон + нейтроны массын нийлбэр.</li><li><mark>Атом цахилгаан саармаг</mark> → <b>протоны тоо = электроны тоо</b>.</li><li>Электроны масс маш бага тул <mark>атомын масс цөмийн массаар</mark> тодорхойлогдоно.</li><li>Нэг элементийн атомууд <b>ижил тооны протонтой</b> (цөмийн цэнэг ижил).</li></ul><p>Нейтроны тоо = <b>массын тоо − протоны тоо</b>. Массын тоо = протон + нейтрон.</p>`},
+{h:'Атомын хэмжээ',b:`<ul><li>Атомын диаметр ≈ <b>10⁻¹⁰ м</b>, цөмийн диаметр ≈ <b>10⁻¹⁵ м</b> (100 000 дахин бага).</li><li>Атом нь маш их <mark>хоосон орон зайтай</mark>. Зүйрлэл: атом = хөл бөмбөгийн талбай; цөм = голд нь тавьсан тоор; электрон = талбайн эргэн тойронд нисэх шумуул.</li><li>Атомын эзлэхүүн, радиус нь <b>электроны орших орон зайгаар</b> тодорхойлогдоно.</li></ul>`},
+{h:'Атомын загварууд',b:`<div class="tbl"><table><tr><th>Загвар</th><th>Эрдэмтэн</th><th>Санаа</th></tr><tr><td>“Үзэмтэй талх”</td><td>Ж.Ж.Томсон</td><td>Эерэг цэнэгтэй бөмбөлөг, дотор нь электронууд. Нийт эерэг = нийт сөрөг → саармаг.</td></tr><tr><td>“Гараган” (нарны аймаг)</td><td>Э.Резерфорд, Ж.Чедвик</td><td>Төвд нягт, хүнд, эерэг цөм (протон+нейтрон), эргэн тойронд электрон. Нар = цөм, гараг = электрон.</td></tr><tr><td>Давхраатай</td><td>Н.Бор (1913, Дани)</td><td>Электронууд цөмөөс ялгаатай энергитэй <b>давхраануудад</b> (бүрхүүл) хуваарилагдана.</td></tr></table></div>`},
+{h:'Борын загвар',b:`<p>Резерфордын загвараар электрон цөмөө тойрохдоо энергиэ алдаж цөм дээрээ унах ёстой байв. <b>1913 онд Н.Бор</b> атомын <b>спектр</b>-т үндэслэн: электронууд <mark>ялгаатай энергитэй давхраануудад</mark> байрлана; давхраанд буй электрон <mark>энергиэ алдахгүй</mark> → цөм дээр унахгүй → атом тогтвортой.</p><ul><li>Давхраа = <b>электрон бүрхүүл</b>.</li><li>Давхраа цөмөөс алслагдах тусам электроны <b>энерги өснө</b>, цөм ба электроны <b>таталцах хүч буурна</b>.</li><li>Цөмд хамгийн ойр (1-р) давхрааны электрон цөмдөө хамгийн хүчтэй татагдана.</li></ul>`},
+{h:'Электроны хуваарилалт',b:`<p>Электронууд цөмдөө <b>хамгийн ойр, энерги нь хамгийн бага</b> давхраанаас эхлэн дэс дараалан хуваарилагдана.</p><ul><li>1-р давхраа — <mark>2</mark> электрон</li><li>2-р давхраа — <mark>8</mark> электрон</li><li>3-р давхраа — <mark>8</mark> электрон (4-р давхраанд 18 — ахлах ангид)</li></ul><p>Давхраа дүүрсэн бол цааш дараагийн давхраанд. Жишээ: Na — <b>2-8-1</b>; K — <b>2-8-8-1</b>; H — 1 давхраа, 1 электрон (1 дутуу); He — 2 электрон, давхраа <b>бүрэн дүүрсэн</b>.</p>`},
+{h:'Валентын давхраа, электрон',b:`<ul><li><mark>Гадаад давхраа = валентын давхраа</mark>; түүнд оршиж буй электрон = <mark>валентын электрон</mark>.</li><li><b>VIIIA бүлгийн</b> атомуудын давхраа бүгд <b>дүүрсэн</b>. IA–VIIA бүлгийн атомын дотоод давхраа дүүрсэн, <b>гадаад давхраа дүүрээгүй</b>.</li></ul><div class="tbl"><table><tr><th>Атомын бүтэц</th><th>Үелэх хүснэгтэд</th></tr><tr><td>Электроны <b>давхрааны тоо</b></td><td><b>үеийн дугаар</b></td></tr><tr><td><b>Валентын электроны тоо</b></td><td><b>бүлгийн дугаар</b></td></tr><tr><td>Протон = электроны тоо</td><td><b>дэс дугаар</b></td></tr></table></div><p>Жишээ: <b>Нүүрстөрөгч</b> — 6 протон, 6 электрон (дэс дугаар 6), 2 давхраа → <b>2-р үе</b>, 4 валентын электрон → <b>IVA бүлэг</b>, нейтрон 6, массын тоо 12.</p>`},
+{h:'Электрон хуваарилалтын бүдүүвч',b:`<p>Борын загварыг хялбаршуулан зурна. Натри (Z=11) жишээ нь <span class="mono">+11 ) ) )  2 8 1</span>:</p><ol><li><b>+11</b> — цөмийн цэнэг (протоны тоо).</li><li><b>)</b> — электроны давхраа (3 давхраа).</li><li>Давхраа бүрийн дор электроны тоо: <b>2, 8, 1</b>; нийт 11.</li><li><b>Валентын электрон</b> — гадаад давхрааны тоо = бүлгийн дугаар (1).</li><li>Дотоод давхраа: 2 ба 8.</li><li>Гаднаасаа 2-р давхраа: нийт электрон − (дотоод + валентын) = 8.</li></ol>`},
+{h:'Харьцангуй атом масс',b:`<ul><li>Атомын жинхэнэ масс — <mark>үнэмлэхүй масс</mark> (A). Устөрөгч: 1.674·10⁻²⁷ кг — хэт бага, кг-аар тооцох хэцүү.</li><li>Химичид <b>массын тоо 12 бүхий нүүрстөрөгч (¹²C)</b>-ийн атомын массын <mark>1/12 хэсгийг 1 массын атом нэгж (м.а.н.)</mark> хэмээсэн (= <b>1.66·10⁻²⁷ кг</b>); мөн <b>нүүрстөрөгчийн нэгж (н.н.)</b> гэнэ.</li><li><mark>Харьцангуй атом масс (Ar)</mark> — атомын масс хэдэн м.а.н-тэй тэнцүү болохыг илэрхийлсэн тоо. Ar(¹²C) = 12 м.а.н; Ar(¹H) = 1 м.а.н.</li></ul>`,k:'Массын тоо (бүхэл, p+n) ба харьцангуй атом масс (изотопын хольцоос болж бутархай байж болно) — ижил ойлголт биш.'},
+{h:'Изотоп',b:`<p><mark>Цөмийн цэнэгээрээ ижил (протоны тоо ижил), нейтроны тоогоороо ялгаатай атомуудыг изотоп гэнэ.</mark> “Изотоп” = <b>ижил байрт</b> (үелэх хүснэгтэд нэг нүд эзэлнэ).</p><ul><li>Нэг элементийн изотопыг <b>массын тоогоор</b> ялгаж нэрлэнэ. Нүүрстөрөгч: ¹²C (6 нейтрон), ¹³C (7), ¹⁴C (8).</li><li>Ихэнх нь 6 нейтронтой; зарим нь 7, 8.</li><li>Элемент хэд хэдэн изотопоос тогтох тул <b>харьцангуй атом масс бутархай</b> тоо (жишээ нь C — 12.011).</li><li>Химийн элемент = цөмийн цэнэгээрээ ижил нэгэн төрлийн атомууд.</li></ul>`},
+{h:'Тогтвортой ба тогтворгүй изотоп',b:`<ul><li><mark>Тогтвортой изотоп</mark> — цөм нь задарч хувиралд ордоггүй (¹²C, ¹³C).</li><li><mark>Тогтворгүй изотоп</mark> — цөм нь <b>аяндаа задарч</b> өөр элементийн атом болдог (¹⁴C, 8 нейтронтой). Үүнийг <b>цөмийн урвал</b> гэнэ.</li><li>Нейтроны тоо протоноосоо <b>их</b> байх тусам цөм задрах хандлагатай. Иймд массын тоо багатай 1–2 изотоп л тогтвортой.</li><li>Тогтворгүй изотоп = <mark>цацраг идэвхт изотоп</mark>, задралын үед <b>альфа, бета, гамма</b> цацраг ялгарна.</li></ul>`},
+{h:'Альфа ба бета задрал',b:`<div class="tbl"><table><tr><th></th><th>Альфа (α)</th><th>Бета (β)</th></tr><tr><td>Ялгарах</td><td>2 протон + 2 нейтрон (гелийн цөм)</td><td>электрон</td></tr><tr><td>Протон</td><td>2-оор буурна</td><td>1-ээр ихэснэ</td></tr><tr><td>Нейтрон</td><td>2-оор буурна</td><td>1-ээр буурна</td></tr><tr><td>Массын тоо</td><td>4-өөр буурна</td><td><b>өөрчлөгдөхгүй</b></td></tr><tr><td>Шинэ элемент</td><td>2 нүдээр <b>зүүн</b></td><td>1 нүдээр <b>баруун</b></td></tr></table></div><p>Жишээ: ²³⁸U (Z=92) → альфа → ²³⁴Th (Z=90). Гамма туяа — өндөр энергитэй цацраг.</p>`},
+{h:'Изотопын хэрэглээ',b:`<ul><li><b>Эрчим хүч</b> — ураны ²³⁵U-ийн задралын цөмийн энерги → атомын цахилгаан станц.</li><li><b>Анагаах ухаан</b> — ¹³¹I (цацраг идэвхт иод): бамбай булчирхайн оношилгоо, эмчилгээ (бахлуур). Бета туяа биед саатдаг, <b>гамма туяа</b> эдийг нэвтэрч гарах тул илрүүлж хэмжинэ.</li><li><b>Техник</b> — барилгын материал, эд ангийн бүтцийн эвдрэл илрүүлэх, цацрагаар шарж шинж чанарыг өөрчлөх.</li><li><b>Тогтвортой изотоп</b> (O, C, N, H, S) — цаг уур, экологи, биологи, ботаникийн судалгаа. Байгальд 82 элементийн ~275 тогтвортой изотоп; цацраг идэвхт 2000 гаруй, ихэнхийг зохиомлоор гаргана.</li><li>Хүрээлэн буй орчны бохирдлын эх үүсвэр тодорхойлох (Улаанбаатарын агаар) ба хүнсэн дэх хүнд металл тодорхойлох.</li><li><b>Аюул:</b> хорт хавдар, удамшилд сөрөг нөлөө, цацраг идэвхт хаягдлын менежмент.</li></ul>`},
+{h:'Түүхийн хуудас: цацраг идэвхт',b:`<ul><li><b>1896 онд Францын А.Беккерель</b> ураны давснаас нүдэнд үл үзэгдэх туяа ялгарахыг ажиглаж цөмийн цацрагийг нээсэн.</li><li><b>П.Кюри, М.Кюри</b> нар цөмийн цацраг 3 төрөлтэйг тогтоосон; <b>Э.Резерфорд</b> <mark>альфа, бета, гамма</mark> гэж нэрлэсэн. Альфа = <b>гелийн цөм</b>, бета = <b>электроны урсгал</b>.</li><li>Монголд 1970-аад оноос оношилгоо, эмчилгээнд ашигласан; 1986 онд Бор-Өндөрийн уулын баяжуулах үйлдвэрт “Флюорит-1, 2” төхөөрөмж бүтээсэн (жоншны орцыг гамма цацрагаар тодорхойлно).</li></ul>`},
+{h:'Дэд бүлгийн дүгнэлт (2.1)',b:`<ul><li>Цөм = протон (эерэг) + нейтрон (цэнэггүй) → бүхэлдээ <b>эерэг</b>; цөмийн цэнэг = протоны тоо.</li><li>Атом саармаг → <b>протон = электрон</b>.</li><li>Хамгийн гадаад давхрааны электрон = <b>валентын электрон</b>.</li><li>Нэг электроны масс = протон/нейтроны массын ~1/1840 → атомын масс <b>цөмийн массаар</b> тодорхойлогдоно.</li><li>1 м.а.н = ¹²C-ийн 1/12 (1.66·10⁻²⁷ кг); харьцангуй атом масс = хэдэн м.а.н.</li><li>Протон ижил, нейтрон ялгаатай атомууд = <b>изотоп</b>. Тогтвортой / тогтворгүй (цацраг идэвхт).</li></ul>`}
+],
+qs:[
+M('Атом гэх үл хуваагдах жижиг хэсгийн санааг анх дэвшүүлсэн нь хэн бэ?','Левкипп, Демокрит',['Дальтон, Бор','Томсон, Милликен','Менделеев, Бекерель'],'Эртний Грекийн гүн ухаантнууд.'),
+M('Дальтон усыг задалж ямар харьцаа гаргасан бэ?','Хүчилтөрөгч ба устөрөгчийн масс 8:1, эзлэхүүн 1:2',['Масс 1:1, эзлэхүүн 1:1','Масс 1:8, эзлэхүүн 2:1','Масс 2:1, эзлэхүүн 8:1'],'Хэзээ, хаана задалсан ч харьцаа тогтмол.'),
+T('Химийн урвалаар атом устаж үгүй болдог.',false,'Атом устахгүй, шинээр бий болохгүй.'),
+M('Катодын цацраг хаанаас хаашаа чиглэнэ вэ?','Катодоос (−) анод (+) руу',['Анодоос катод руу','Хоёр талаас голд','Чиглэлгүй'],'Сөрөг цэнэгтэй катодоос ялгарна.'),
+M('Катодын цацраг юу болохыг Томсон тогтоосон бэ?','Сөрөг цэнэгтэй эгэл хэсэг — электроны урсгал',['Гэрлийн цацраг','Эерэг цэнэгтэй протон','Цэнэггүй нейтрон'],'Цахилгаан, соронзон орон хазайлгасан.'),
+M('Электроны цэнэгийн тоон утгыг тооцсон хүмүүс хэн бэ?','Милликен, Флетчер',['Томсон, Голдштейн','Резерфорд, Чедвик','Бор, Дальтон'],'1911 он, 1.602·10⁻¹⁹ Кл.'),
+M('Электроны цэнэгийн утга хэд вэ?','−1.602·10⁻¹⁹ Кл',['+1.602·10⁻¹⁹ Кл','−1.66·10⁻²⁷ Кл','0'],'Сөрөг; үнэмлэхүй утга 1.602·10⁻¹⁹ Кл.'),
+M('Эерэг цэнэгтэй цацрагийг (электроны эсрэг чиглэлд) ажигласан нь хэн бэ?','Ю.Голдштейн',['Ж.Ж.Томсон','Ж.Чедвик','Н.Бор'],'Нүхтэй катод ашигласан.'),
+M('Протон гэж нэрлэсэн нь хэн бэ?','Э.Резерфорд',['Н.Бор','Милликен','Дальтон'],'Устөрөгчийн атомын цөмийг судалж.'),
+M('Нейтроныг хэн, хэзээ нээсэн бэ?','Ж.Чедвик, 1932 он',['Э.Резерфорд, 1911 он','Ж.Ж.Томсон, 1897 он','Н.Бор, 1913 он'],'Резерфордын шавь.'),
+M('Атомын цөмийг нээсэн нь хэн бэ?','Э.Резерфорд',['Ж.Ж.Томсон','Ж.Чедвик','Н.Бор'],'Альфа туяа алтны ялтсанд сарнисан туршилт.'),
+X('Эрдэмтэн → нээлтийг тохируул',[['Ж.Ж.Томсон','Электрон'],['Ю.Голдштейн','Эерэг цацраг (протон)'],['Э.Резерфорд','Атомын цөм'],['Ж.Чедвик','Нейтрон'],['Н.Бор','Электроны давхраа']],'Электрон — Томсон; эерэг цацраг — Голдштейн; цөм — Резерфорд; нейтрон — Чедвик; давхраа — Бор.'),
+X('Загвар → эрдэмтэнтэй тохируул',[['“Үзэмтэй талх”','Ж.Ж.Томсон'],['“Гараган” (нарны аймаг)','Э.Резерфорд, Ж.Чедвик'],['Электроны давхраатай загвар','Н.Бор']],'Загвар бүр өмнөхийг боловсронгуй болгосон.'),
+X('Эгэл хэсэг → цэнэг ба масс',[['Электрон','−1; ≈ 0 м.а.н'],['Протон','+1; ≈ 1 м.а.н'],['Нейтрон','0; ≈ 1 м.а.н']],'Протон ≈ нейтрон; электрон ~1/1840.'),
+M('Протон нь электроноос ойролцоогоор хэд дахин хүнд вэ?','1840 дахин',['18 дахин','184 дахин','2 дахин'],'Электрон ≈ 1/1840 м.а.н.'),
+M('Атомын масс юугаар тодорхойлогддог вэ?','Цөмийн массаар (протон + нейтрон)',['Электроны массаар','Давхрааны тоогоор','Валентын электроноор'],'Электроны масс бараг тооцогдохгүй.'),
+M('Цөмийн цэнэгийг юу тодорхойлдог вэ?','Протоны тоо',['Нейтроны тоо','Давхрааны тоо','Массын тоо'],'Протон эерэг, нейтрон цэнэггүй.'),
+T('Атом цахилгаан саармаг тул протоны тоо электроны тоотой тэнцүү.',true,'Эерэг ба сөрөг цэнэг тэнцүү.'),
+T('Электроны масс атомын массад чухал нөлөөтэй.',false,'Электрон 1840 дахин хөнгөн, нөлөө бараг байхгүй.'),
+N('Атомын диаметр 10⁻¹⁰ м, цөмийнх 10⁻¹⁵ м. Атом нь цөмөөсөө хэд дахин том вэ?',100000,'10⁻¹⁰ ÷ 10⁻¹⁵ = 10⁵ = 100 000 дахин.','дахин'),
+M('Атомын эзлэхүүн, радиусыг юу тодорхойлдог вэ?','Электроны орших орон зай',['Цөмийн хэмжээ','Нейтроны тоо','Протоны масс'],'Цөм маш жижиг, ихэнх нь хоосон орон зай.'),
+M('Борын загварт электрон яагаад цөм дээр унахгүй вэ?','Давхраанд буй электрон энергиэ алддаггүй',['Нейтрон түлхдэг','Электрон цэнэггүй','Цөм хөдөлдөггүй'],'Давхраанууд тогтвортой энергитэй.'),
+M('Электроны давхраа цөмөөс алслагдах тусам таталцал ба энерги хэрхэн өөрчлөгдөх вэ?','Таталцал буурч, энерги өснө',['Таталцал өсч, энерги буурна','Хоёулаа өснө','Хоёулаа буурна'],'Ойр давхраа хамгийн хүчтэй татагдана.'),
+M('Электроны 1, 2, 3-р давхраанд ихдээ хэдэн электрон байх вэ?','2, 8, 8',['2, 8, 18','8, 8, 2','2, 6, 10'],'3-р давхраа 8 (20 хүртэлх элементэд).'),
+M('Натри (Z=11)-ийн электрон хуваарилалт аль вэ?','2-8-1',['2-9','8-3','2-8-8-1'],'11 = 2 + 8 + 1.'),
+M('Калийн (Z=19) электрон хуваарилалт аль вэ?','2-8-8-1',['2-8-9','2-8-1','2-8-18-1'],'19 = 2 + 8 + 8 + 1.'),
+N('Хүчилтөрөгч (Z=8)-ийн валентын электроны тоо хэд вэ?',6,'2-6 → гадаад давхраанд 6.','электрон'),
+N('Хлор (Z=17)-ийн валентын электроны тоо хэд вэ?',7,'2-8-7 → VIIA бүлэг.','электрон'),
+M('Нүүрстөрөгч (Z=6) үелэх хүснэгтэд хаана байх вэ?','2-р үе, IVA бүлэг',['4-р үе, 2-р бүлэг','6-р үе, IVA бүлэг','2-р үе, VIA бүлэг'],'2 давхраа, 4 валентын электрон.'),
+M('Валентын электрон гэж юу вэ?','Хамгийн гадаад давхрааны электрон',['Цөмд ойр электрон','Нейтрон','Дотоод давхрааны электрон'],'Валентын давхраа = гадаад давхраа.'),
+M('Үеийн дугаар атомын ямар бүтэцтэй тэнцүү вэ?','Электрон давхрааны тоо',['Валентын электроны тоо','Протоны тоо','Нейтроны тоо'],'Бүлгийн дугаар = валентын e.'),
+N('¹²C атом хэдэн нейтронтой вэ? (Z=6)',6,'12 − 6 = 6.','нейтрон'),
+N('²³Na атом (Z=11) хэдэн нейтронтой вэ?',12,'23 − 11 = 12.','нейтрон'),
+N('Протон 17, нейтрон 18 бүхий атомын массын тоо хэд вэ?',35,'17 + 18 = 35.',''),
+M('1 массын атом нэгж (м.а.н) гэж юу вэ?','¹²C атомын массын 1/12 хэсэг',['¹H-ийн масс','Электроны масс','Нейтроны масс ×2'],'= 1.66·10⁻²⁷ кг.'),
+M('Ar(¹²C) хэд вэ?','12 м.а.н',['1 м.а.н','6 м.а.н','24 м.а.н'],'Тодорхойлолтоор.'),
+M('Изотоп гэж юу вэ?','Цөмийн цэнэг ижил, нейтроны тоо ялгаатай атомууд',['Нейтроны тоо ижил, протон ялгаатай атомууд','Электроны тоо ялгаатай ионууд','Масс ижил атомууд'],'“Ижил байрт” гэсэн утгатай.'),
+M('¹⁴C яагаад тогтворгүй вэ?','Цөмд 8 нейтрон, протоноос олон',['Электроны тоо цөөн','Цэнэггүй','Нүүрстөрөгч биш'],'Нейтрон > протон → задрана.'),
+M('Альфа задралаар юу ялгардаг вэ?','2 протон + 2 нейтрон (гелийн цөм)',['Электрон','Гамма хэт цацраг дан','Нейтрон дан'],'Альфа = ⁴He цөм.'),
+M('Бета задралд массын тоо яах вэ?','Өөрчлөгдөхгүй',['4-өөр буурна','1-ээр ихэснэ','2-оор буурна'],'Нейтрон → протон; нийлбэр адил.'),
+N('²³⁸U (Z=92) альфа задарвал шинэ атомын массын тоо хэд вэ?',234,'238 − 4 = 234.',''),
+N('²³⁸U (Z=92) альфа задарвал шинэ атомын протоны тоо хэд вэ?',90,'92 − 2 = 90.','протон'),
+N('¹⁴C (Z=6) бета задарвал шинэ атомын протоны тоо хэд вэ?',7,'Протон 1-ээр ихэснэ: 6 + 1 = 7 (азот).','протон'),
+M('Альфа задралд шинэ элемент үелэх хүснэгтэд хаана байх вэ?','2 нүдээр зүүн тийш',['1 нүдээр баруун','2 нүдээр баруун','Адил нүдэнд'],'Бета: 1 нүдээр баруун.'),
+M('²³⁵U-ийн хэрэглээ аль вэ?','Атомын цахилгаан станцад эрчим хүч гаргах',['Бамбай булчирхай оношлох','Агаар цэвэрлэх','Чийдэн дүүргэх'],'¹³¹I нь оношилгоонд.'),
+M('Бамбай булчирхайг оношлоход ¹³¹I-ийн аль туяа хэрэг болдог вэ?','Эдийг нэвтэрч гарах гамма туяа',['Бага даралт','Альфа туяа','Нейтрон'],'Гамма илрүүлнэ; бета биед саатна.'),
+M('Альфа, бета туяа тус бүр юу вэ?','Альфа — гелийн цөм, бета — электроны урсгал',['Альфа — электрон, бета — гелийн цөм','Хоёулаа гэрэл','Хоёулаа нейтрон'],'Резерфордын тогтоолт.'),
+M('Цөмийн цацрагийг 1896 онд нээсэн нь хэн бэ?','Францын физикч А.Беккерель',['Э.Резерфорд','М.Кюри','Ж.Чедвик'],'Ураны давснаас гарсан туяа.'),
+T('Тогтворгүй изотоп бол цацраг идэвхт изотоп.',true,'Задралд α, β, γ ялгарна.'),
+T('Изотопууд нейтроны тоогоороо ялгаатай.',true,'Протон ижил, нейтрон өөр.'),
+M('Цацраг идэвхт задралын аюул аль нь вэ?','Хорт хавдар, удамшилд сөрөг нөлөө',['Агаар хөнгөрөх','Чийдэн асах','Усны температур буурах'],'Хамгаалалт, хаягдлын менежмент чухал.'),
+M('1953 онд катодын цацрагт хоолойд суурилсан юу бүтээгдсэн бэ?','Анхны өнгөт телевиз',['Атомын цахилгаан станц','Үелэх хүснэгт','Нейтроны хорго'],'CRT технологи.')
+]},
+
+{id:'t4',num:'2.2',title:'Үелэх хандлага',pages:'48–64-р хуудас',z:10,sym:'Ne',nm:'Неон',c:'c4',
+cards:[
+{h:'Үелэх хүснэгтийг нээсэн түүх',b:`<ul><li>19-р зууны дунд 60 гаруй элемент мэдэгдэж байв. Немецийн <b>И.Деберейнер, Л.Мейер</b>, Английн <b>Ж.Ньюлэндс</b> төсөөтэй элементийг бүлэглэсэн.</li><li><b>1869 онд Д.И.Менделеев</b> мэдэгдэж байсан 63 элементээс 32-ыг <mark>атом массын ихсэх дарааллаар</mark> байрлуулж анхны үелэх хүснэгтийг зохиосон.</li><li>Тэр нээгдээгүй <b>4 элементийн</b> шинж чанарыг таамагласан. <mark>Галли</mark> хөнгөнцагааны дараа байсан тул <b>ека-хөнгөнцагаан</b> гэж нэрлэсэн.</li></ul><div class="tbl"><table><tr><th>Шинж</th><th>Ea (таамаг)</th><th>Галли (Ga)</th></tr><tr><td>Атом масс</td><td>≈ 68</td><td>69.72</td></tr><tr><td>Нягт</td><td>6.0 г/см³</td><td>5.9 г/см³</td></tr><tr><td>Хайлах температур</td><td>нам</td><td>29.78 °C</td></tr><tr><td>Валент</td><td>3</td><td>3</td></tr><tr><td>Оксид</td><td>Ea₂O₃, 5.5 г/см³; хүчил ба шүлтэд уусна</td><td>Ga₂O₃, 5.88 г/см³; хүчил ба шүлтэд уусна</td></tr></table></div><p>Таамагласан элементүүд: <b>галли — 1875, сканди — 1879, германи — 1886</b> онд нээгдсэн. Элементийн байрлал нь шинж чанарыг таамаглах үндэс болсон.</p>`},
+{h:'Үелэх хүснэгтийн бүтэц',b:`<ul><li>Элементүүд <mark>атомын дэс дугаар ихсэх дарааллаар</mark> байрлана.</li><li><mark>Бүлэг</mark> — атомын бүтцээрээ төсөөтэй элементүүдийн <b>багана</b>.</li><li><mark>Үе</mark> — <b>хөндлөн эгнээ</b>.</li><li>Металл — <b>зүүн доод</b>, металл биш — <b>баруун дээд</b>. IA ба IIA бүлгийн металлууд идэвхтэй; металл биш IVA–VIIIA бүлэгт.</li><li>Металл ба металл бишийн хооронд <mark>шилжилтийн металл</mark> (IB–VIIIB бүлэг, бүгд металл).</li><li><mark>Металлоид</mark> — металл ба металл бишийн аль алиных нь шинжийг үзүүлнэ (бор, цахиур).</li></ul>`},
+{h:'Үеийн дагуух зүй тогтол (III үе)',b:`<p>Зүүнээс баруун тийш (Na → Ar):</p><ul><li>Гадаад давхрааны электрон <b>нэмэгдэнэ</b>, давхрааны тоо <b>адил</b>.</li><li>Цөм ба гадаад давхрааны таталцал <b>ихэснэ</b> → зай багасч <mark>атомын радиус багасна</mark>.</li><li><mark>Металл шинж буурч, металл биш шинж ихэснэ.</mark></li></ul><div class="tbl"><table><tr><th>Na</th><th>Mg</th><th>Al</th><th>Si</th><th>P</th><th>S</th><th>Cl</th><th>Ar</th></tr><tr><td>2-8-1</td><td>2-8-2</td><td>2-8-3</td><td>2-8-4</td><td>2-8-5</td><td>2-8-6</td><td>2-8-7</td><td>2-8-8</td></tr><tr><td colspan="3">металл</td><td>металлоид</td><td colspan="4">металл биш</td></tr></table></div><p>Туршилт: адил масстай Mg, Al, P, S-ийг давсны хүчилтэй урвуулахад Mg хамгийн идэвхтэй. Зөв дараалал (металл шинж буурах): <b>Mg &gt; Al &gt; P &gt; S</b>.</p>`},
+{h:'Бүлгийн дагуух зүй тогтол',b:`<p>Дээрээс доош:</p><ul><li>Валентын электроны тоо <b>адил</b>, электроны давхрааны тоо <b>нэмэгдэнэ</b>.</li><li><mark>Атомын радиус ихэснэ</mark>, цөм ба гадаад электроны таталцал <b>буурна</b>.</li><li><mark>Металл шинж ихэсч, металл биш шинж буурна.</mark></li></ul><p>Үелэх хүснэгтийн зүүн доод → хамгийн металл шинжтэй; баруун дээд → хамгийн металл биш шинжтэй.</p>`},
+{h:'I бүлэг — шүлтийн металл',b:`<ul><li>Li, Na, K, Rb, Cs… Устай урвалд орж <mark>шүлт</mark> (усанд уусдаг суурь) үүсгэдэг тул шүлтийн металл. <b>Фенолфталейн ягаан</b> болно.</li><li>Бүгд <b>хатуу, мөнгөлөг цагаан</b> (рубиди цайвар шаргал); <b>зөөлөн</b>, хутгаар амархан зүсэгдэнэ; агаарт хурдан <b>исэлдэнэ</b>.</li><li>Нягт ба хайлах цэг бусад металлаас бага. <mark>Бүлгийн дагуу хайлах, буцлах цэг буурч, нягт ихэснэ</mark> (сурах бичгийн дүгнэлт).</li><li>Бүгд <b>1 валентын электрон</b>: Li 2-1, Na 2-8-1, K 2-8-8-1. Давхрааны тоо нэмэгдэж радиус ихэсч, масс, эзлэхүүн нэмэгдэнэ.</li><li><mark>Идэвх бүлгийн дагуу ихэснэ</mark>: давхрааны тоо ↑ → валентын электрон цөмдөө сул татагдаж, <b>электроноо алдах шинж ихсэнэ</b>. Rb, Cs нь Li, Na, K-аас илүү идэвхтэй.</li></ul>`},
+{h:'VII бүлэг — галоген',b:`<p>Металлтай харилцан үйлчилж <b>давс</b> үүсгэдэг тул <mark>галоген</mark>. Бүгд 7 валентын электронтой: F 2-7, Cl 2-8-7, Br 2-8-18-7.</p><div class="tbl"><table><tr><th>Галоген</th><th>Төлөв</th><th>Өнгө</th><th>Хайлах °C</th><th>Буцлах °C</th><th>Нягт г/см³</th></tr><tr><td>Фтор</td><td>хий</td><td>цайвар шар</td><td>−220</td><td>−188</td><td>1.5</td></tr><tr><td>Хлор</td><td>хий</td><td>шар ногоон</td><td>−101</td><td>−34</td><td>1.6</td></tr><tr><td>Бром</td><td>шингэн</td><td>улбар шар</td><td>−7</td><td>59</td><td>3.1</td></tr><tr><td>Иод</td><td>хатуу</td><td>хүрэн ягаан</td><td>114</td><td>184</td><td>4.9</td></tr></table></div><ul><li>Бүлгийн дагуу <b>хий → шингэн → хатуу</b>; хайлах, буцлах цэг, нягт <b>ихэснэ</b>; өнгө гүнзгийрнэ → металл шинж ихэснэ.</li><li><mark>Химийн идэвх бүлгийн дагуу буурна</mark> (I бүлгийн эсрэг!). Радиус бага → цөм ба валентын электроны таталцал их → идэвхтэй. <b>Хамгийн идэвхтэй — фтор.</b></li></ul>`},
+{h:'Галогений халах урвал',b:`<p><mark>Илүү идэвхтэй галоген идэвх муутай галогеныг нэгдлээс нь халдаг.</mark></p><ul><li>Cl₂ + 2KBr → 2KCl + Br₂ (явагдана)</li><li>Cl₂ + 2KI → 2KCl + I₂ (явагдана)</li><li>Br₂ + 2KI → 2KBr + I₂ (явагдана)</li><li>Br₂ + KCl, I₂ + KCl, I₂ + KBr — <b>явагдахгүй</b></li></ul><p>Идэвхийн эгнээ: <b>F₂ &gt; Cl₂ &gt; Br₂ &gt; I₂</b>.</p><p>Устөрөгчтэй: <b>фтор</b> — ердийн нөхцөлд; <b>хлор</b> — гэрлийн нөлөөгөөр; <b>бром</b> — халаахад; <b>иод</b> — ердийн нөхцөлд урвалд ордоггүй.</p><p>Усан уусмалын өнгө: хлорын ус — шар ногоон, бромын ус — улбар шар, иодын ус — улаан хүрэн.</p>`},
+{h:'VIII бүлэг — инерт хий',b:`<ul><li>He, Ne, Ar, Kr, Xe, Rn. Өнгөгүй, үнэргүй, усанд маш бага уусдаг, хайлах/буцлах цэг багатай.</li><li><mark>Идэвхгүйн шалтгаан:</mark> атомын электроны <b>гадаад давхраа электроноор бүрэн дүүргэгдсэн</b> (He — 2, бусад — 8) тул электрон авч, алдахгүй → химийн харилцан үйлчлэлд ордоггүй.</li><li>1962 онд Канадын Бартлет ксеноны оксид, фторидыг гарган авснаас хойш <mark>язгууртан хий</mark> гэж нэрлэх болсон.</li></ul><div class="tbl"><table><tr><th></th><th>He</th><th>Ne</th><th>Ar</th><th>Kr</th><th>Xe</th><th>Rn</th></tr><tr><td>Хайлах °C</td><td>−272.2</td><td>−248.6</td><td>−189.3</td><td>−157.4</td><td>−111.5</td><td>−71.0</td></tr><tr><td>Буцлах °C</td><td>−268.9</td><td>−246.1</td><td>−185.8</td><td>−153.2</td><td>−106.6</td><td>−62.0</td></tr><tr><td>Нягт г/л</td><td>0.18</td><td>0.89</td><td>1.78</td><td>3.75</td><td>5.88</td><td>9.73</td></tr></table></div><p>Бүлгийн дагуу хайлах, буцлах цэг, нягт <b>ихэснэ</b>.</p>`},
+{h:'Инерт хий — неон гэрэл, хэрэглээ',b:`<p><mark>Неон гэрэл</mark> — маш бага даралттай хоолойгоор гүйдэл нэвтрүүлэхэд хий өнгө өнгөөр гэрэлтэнэ: <b>гели — шар, неон — улаан, аргон — хөх, криптон — нил ягаан, ксенон — цагаан</b>. Мөнгөнус — цэнхэр, азот — цайвар ягаан. Өнгө нь <b>хийн найрлага, даралтаас</b> хамаарна; холимог хий өнгөө холино.</p><ul><li><b>Гели</b> — агаараас хөнгөн, шатдаггүй (онгоц, бөмбөлөг); усанд муу уусдаг (усны гүнд ажиллагчдын хиймэл агаар); шингэн O₂, H₂ хадгалах хөргөгч.</li><li><b>Аргон</b> — чийдэнгийн улайссан утастай урвалд ордоггүй (чийдэнгийн шилийг дүүргэнэ); дарс исэлдэхээс хамгаалах.</li><li><b>Криптон</b> — нил ягаан гэрэл; өндөр хурдны гэрэл зургийн фото цахилуур.</li><li><b>Ксенон</b> — хурц цагаан гэрэл (театр тайз, фото цахилуур, автомашины гэрэл — бром, иодын уурын хольцтой).</li><li><b>Радон</b> — цацраг идэвхт: оношилгоо, хорт хавдрын эмчилгээ, геологи хайгуул.</li><li>Идэвхгүй орчин: <b>гагнуур</b>, эртний эдлэл, баримт бичиг хадгалах, идэвхтэй бодис үйлдвэрлэх, цахиур/германы талст ургуулах.</li></ul>`},
+{h:'Шилжилтийн металл',b:`<p><mark>Нягт ихтэй, хайлах, буцлах цэг харьцангуй өндөр, үелэх хүснэгтэд металл ба металл бишийн хооронд байрлах, бусад металлаас ялгаатай шинжтэй элементийг шилжилтийн металл гэнэ.</mark> (IB–VIIIB бүлэг)</p><ul><li>Зэс, төмөр, мөнгө, алт, манган гэх мэт.</li><li><b>Мөнгөнусаас бусад</b> нь тасалгааны температурт <b>хатуу</b>.</li><li><b>Төмөр, никель, кобальт</b> — соронзон шинжтэй.</li><li>Нэгдлүүд ихэвчлэн <mark>өнгөт</mark>, усан уусмал нь мөн өнгөтэй: KMnO₄ — <b>чернилэн ягаан</b> (MnO₄⁻ ион), CuSO₄ — <b>цэнхэр</b> (зэсийн ион).</li></ul><div class="tbl"><table><tr><th>Металл</th><th>Хайлах °C</th><th>Буцлах °C</th><th>Нягт г/см³</th></tr><tr><td>Ванади (шилж.)</td><td>1530</td><td>3340</td><td>4.5</td></tr><tr><td>Манган (шилж.)</td><td>1890</td><td>2680</td><td>7.1</td></tr><tr><td>Зэс (шилж.)</td><td>1093</td><td>2587</td><td>8.9</td></tr><tr><td>Төмөр (шилж.)</td><td>1539</td><td>2872</td><td>7.9</td></tr><tr><td>Кали</td><td>64</td><td>774</td><td>0.9</td></tr><tr><td>Магни</td><td>650</td><td>1107</td><td>1.7</td></tr><tr><td>Хөнгөнцагаан</td><td>660</td><td>1665</td><td>2.7</td></tr></table></div>`},
+{h:'Шилжилтийн металл — катализатор ба хэрэглээ',b:`<ul><li><mark>Катализатор</mark> — химийн урвалын хурдыг ихэсгэх боловч <b>өөрийн найрлагыг өөрчилдөггүй</b> бодис.</li><li>Шилжилтийн металлын нэгдлүүд катализатор болдог. Жишээ: <mark>MnO₂</mark> нь устөрөгчийн хэт ислийн задралыг хурдасгана: <b>2H₂O₂ → 2H₂O + O₂</b> (MnO₂-тэй үед хүчилтөрөгч илүү эрчимтэй ялгарна); мөн KClO₃ халааж O₂ гаргахад MnO₂ хэрэглэнэ.</li><li><b>Манган</b> — гангийн шинж чанар сайжруулагч нэмэлт (0.3–14%): цохилт, доргилт, элэгдэл тэсвэрлэх чанар эрс дээшилнэ; манган агуулсан хайлшаар машин, техникийн эд анги, цахилгаан хэмжүүрийн багаж.</li><li><b>Зэс</b> — цахилгаан дамжуулах чанартай тул цахилгааны багаж, утас.</li><li>Бусад: цахилгааны утас (зэс), аяга (мөнгө), ээмэг (алт).</li></ul>`},
+{h:'Дэд бүлгийн дүгнэлт (2.2)',b:`<ul><li><b>Үеийн дагуу</b> дэс дугаар ихсэх тутам гадаад давхрааны электрон нэмэгдэж, таталцал ихэсч → <b>металл шинж буурч, металл биш ихэснэ</b>.</li><li><b>Бүлгийн дагуу</b> давхраа нэмэгдэж, таталцал буурч → <b>металл шинж ихэсч, металл биш буурна</b>.</li><li>Элемент, нэгдлийн хэрэглээ нь шинж чанар, электронт бүтцэд үндэслэнэ.</li><li>Шилжилтийн металл атомын бүтцээрээ бусдаас ялгаатай → өвөрмөц онцлог.</li></ul>`}
+],
+qs:[
+M('Анхны үелэх хүснэгтийг хэн, хэзээ зохиосон бэ?','Д.И.Менделеев, 1869 он',['Н.Бор, 1913 он','Дальтон, 1803 он','Ж.Ньюлэндс, 1920 он'],'Атом массын ихсэх дарааллаар.'),
+M('Менделеевийн “ека-хөнгөнцагаан” нь аль элемент болохыг дараа нь тогтоосон бэ?','Галли',['Германи','Сканди','Бор'],'Ga — 1875 онд нээгдсэн.'),
+X('Нээсэн элемент → он',[['Галли','1875'],['Сканди','1879'],['Германи','1886']],'Менделеевийн таамагласан элементүүд.'),
+M('Орчин үеийн үелэх хүснэгтэд элементүүд ямар дарааллаар байрлах вэ?','Атомын дэс дугаар ихсэх',['Атом массын буурах','Цагаан толгойн','Нягтын'],'Дэс дугаар = протоны тоо.'),
+M('Үе гэж юу вэ?','Үелэх хүснэгтийн хөндлөн эгнээ',['Босоо багана','Металлын бүлэг','Металл бишийн бүлэг'],'Бүлэг = багана.'),
+M('Бүлэг гэж юу вэ?','Атомын бүтцээрээ төсөөтэй элементийн багана',['Хөндлөн эгнээ','Дэс дугаар ижил элемент','Нейтрон ижил элемент'],'Валентын электрон ижил.'),
+M('Үеийн дагуу зүүнээс баруун тийш атомын радиус хэрхэн өөрчлөгдөх вэ?','Багасна',['Ихэснэ','Өөрчлөгдөхгүй','Эхлээд өсөж, дараа нь буурна'],'Цөм–гадаад давхрааны таталцал ихэснэ.'),
+M('Үеийн дагуу зүүнээс баруун тийш металл шинж хэрхэн өөрчлөгдөх вэ?','Буурна',['Ихэснэ','Хэвээр','Хийн төлөвт шилжинэ'],'Металл биш шинж ихэснэ.'),
+M('Бүлгийн дагуу дээрээс доош атомын радиус хэрхэн өөрчлөгдөх вэ?','Ихэснэ',['Багасна','Өөрчлөгдөхгүй','Тэг болно'],'Давхрааны тоо нэмэгдэнэ.'),
+M('Бүлгийн дагуу дээрээс доош металл шинж хэрхэн өөрчлөгдөх вэ?','Ихэснэ',['Буурна','Өөрчлөгдөхгүй','Огцом буурна'],'Таталцал суларч электроноо алдахад хялбар.'),
+O('III үеийн Mg, Al, P, S-ийг металл шинж буурах дарааллаар байрлуул',['Mg','Al','P','S'],'Үеийн дагуу зүүнээс баруун: Mg > Al > P > S.'),
+X('III үеийн элемент → ангилал',[['Na','Металл'],['Mg','Металл'],['Al','Металл'],['Si','Металлоид'],['P','Металл биш'],['S','Металл биш'],['Cl','Металл биш'],['Ar','Металл биш']],'Si — металлоид; эхний гурав металл; үлдсэн нь металл биш.'),
+M('Үеийн дагуу радиус багасахын шалтгаан юу вэ?','Гадаад давхрааны электрон нэмэгдэж цөмтэй таталцал ихсэх',['Давхраа нэмэгддэг','Нейтрон багасдаг','Электрон алдагддаг'],'Давхрааны тоо адил, таталцал ихэснэ.'),
+M('Шүлтийн металл устай урвалд орвол юу үүсэх вэ?','Усанд уусдаг суурь (шүлт)',['Хүчил','Давс дан','Нүүрстөрөгч'],'Фенолфталейн ягаан болгоно.'),
+M('Шүлтийн металлын шинжид аль нь тохирох вэ?','Зөөлөн, хутгаар зүсэгддэг, агаарт хурдан исэлддэг',['Хатуу, өнгөт, исэлддэггүй','Хий төлөвт','Соронзон шинжтэй'],'Li, Na, K-ийн шинж.'),
+M('Шүлтийн металлын идэвх бүлгийн дагуу хэрхэн өөрчлөгдөх вэ?','Ихэснэ',['Буурна','Хэвээр','Тэг'],'Давхраа ↑ → электрон алдах шинж ↑.'),
+M('Шүлтийн металлын хайлах цэг бүлгийн дагуу хэрхэн өөрчлөгдөх вэ?','Буурна',['Ихэснэ','Хэвээр','Ээлжлэн'],'Li > Na > K.'),
+N('Рубиди (Z=37) хэдэн электроны давхраатай вэ?',5,'2-8-18-8-1 → 5 давхраа.','давхраа'),
+N('Цези (Z=55) хэдэн электроны давхраатай вэ?',6,'2-8-18-18-8-1 → 6 давхраа.','давхраа'),
+M('Галоген гэж яагаад нэрлэсэн бэ?','Металлтай харилцан үйлчилж давс үүсгэдэг',['Хий тул','Галд шатдаг тул','Өнгөгүй тул'],'Галоген = давс үүсгэгч.'),
+X('Галоген → төлөв ба өнгө',[['Фтор','Хий, цайвар шар'],['Хлор','Хий, шар ногоон'],['Бром','Шингэн, улбар шар'],['Иод','Хатуу, хүрэн ягаан']],'Бүлгийн дагуу хий → шингэн → хатуу.'),
+M('Галогений химийн идэвх бүлгийн дагуу хэрхэн өөрчлөгдөх вэ?','Буурна',['Ихэснэ','Хэвээр','Тэг'],'Радиус ихсэж таталцал буурна. Хамгийн идэвхтэй — F.'),
+O('Галогенийг идэвх буурах дарааллаар байрлуул',['F₂','Cl₂','Br₂','I₂'],'Фтор → хлор → бром → иод.'),
+M('Аль урвал явагдах вэ?','Cl₂ + 2KBr → 2KCl + Br₂',['Br₂ + 2KCl → 2KBr + Cl₂','I₂ + 2KBr → 2KI + Br₂','I₂ + 2KCl → 2KI + Cl₂'],'Идэвхтэй галоген идэвх муутайг халдаг.'),
+T('Иод нь калийн бромидоос бромыг халдаг.',false,'I₂ нь Br₂-ээс идэвх муу.'),
+X('Галоген → устөрөгчтэй урвал',[['Фтор','Ердийн нөхцөлд'],['Хлор','Гэрлийн нөлөөгөөр'],['Бром','Халаалтаар'],['Иод','Ердийн нөхцөлд урвалд ордоггүй']],'Идэвх буурах тутам урвал хэцүү болно.'),
+M('Инерт хий яагаад идэвхгүй вэ?','Гадаад давхраа электроноор бүрэн дүүргэгдсэн',['Электрон байхгүй','Нейтрон олон','Цэнэгтэй'],'Электрон авч, алдахгүй.'),
+M('Инерт хийн жагсаалтыг аль нь зөв өгсөн бэ?','He, Ne, Ar, Kr, Xe, Rn',['H, N, O, F, Cl','Li, Na, K, Rb','Fe, Cu, Mn'],'VIII бүлэг.'),
+M('“Язгууртан хий” гэж нэрлэх болсон шалтгаан юу вэ?','1960-аад оноос ксеноны оксид, фторид олж авсан',['Үнэтэй учраас','Агаарт олон учраас','Гэрэлтдэг учраас'],'Бартлет, 1962.'),
+X('Инерт хий → неон гэрлийн өнгө',[['Гели','Шар'],['Неон','Улаан'],['Аргон','Хөх'],['Криптон','Нил ягаан'],['Ксенон','Цагаан']],'Хийн найрлага, даралтаас өнгө өөрчлөгдөнө.'),
+X('Инерт хий → хэрэглээ',[['Гели','Агаараас хөнгөн: бөмбөлөг, онгоц'],['Аргон','Чийдэнгийн шилийг дүүргэх'],['Криптон','Фото цахилуур, нил ягаан гэрэл'],['Ксенон','Хурц цагаан: тайз, автомашины гэрэл'],['Радон','Цацраг идэвхт: оношилгоо, хавдрын эмчилгээ']],'Хэрэглээ нь шинж чанараас хамаарна.'),
+M('Инерт хийн нягт бүлгийн дагуу хэрхэн өөрчлөгдөх вэ?','Ихэснэ',['Буурна','Хэвээр','Тэг'],'He 0.18 → Rn 9.73 г/л.'),
+M('Неон гэрлийн өнгө юунаас хамаарах вэ?','Хоолой дахь хийн найрлага, даралтаас',['Хоолойн урт','Хоолойн өнгө','Цаг агаараас'],'Холимог хий өнгө холино.'),
+M('Шилжилтийн металлын шинж аль нь вэ?','Нягт ихтэй, хайлах цэг өндөр, өнгөт нэгдэл үүсгэнэ',['Хий, нягт бага','Хайлах цэг бага, өнгөгүй','Идэвхгүй хий'],'Катализатор болдог.'),
+M('Соронзон шинжтэй шилжилтийн металл аль нь вэ?','Төмөр, никель, кобальт',['Зэс, мөнгө, алт','Натри, кали','Хлор, бром'],'Fe, Ni, Co.'),
+M('Тасалгааны температурт шингэн шилжилтийн металл аль нь вэ?','Мөнгөнус',['Зэс','Төмөр','Манган'],'Бусад нь хатуу.'),
+M('Калийн перманганатын уусмал ямар өнгөтэй вэ?','Чернилэн ягаан (MnO₄⁻)',['Цэнхэр','Шар ногоон','Өнгөгүй'],'Зэсийн сульфат цэнхэр.'),
+M('Катализатор гэж юу вэ?','Урвалын хурдыг ихэсгэдэг боловч өөрийн найрлагыг өөрчилдөггүй бодис',['Урвалд бүрэн зарцуулагдах бодис','Урвалыг зогсоодог бодис','Хий үүсгэдэг бодис'],'Жишээ: MnO₂.'),
+M('Устөрөгчийн хэт ислийн задралыг хурдасгах катализатор аль вэ?','MnO₂',['NaCl','CO₂','H₂O'],'2H₂O₂ → 2H₂O + O₂.'),
+M('Манганыг ган хайлшид нэмэх шалтгаан юу вэ?','Цохилт, доргилт, элэгдэл тэсвэрлэх чанарыг сайжруулна',['Гангийн өнгийг өөрчилнө','Гангийг шингэрүүлнэ','Жинг багасгана'],'0.3–14% нэмнэ.'),
+M('Зэс цахилгааны утасанд хэрэглэгддэг шалтгаан аль нь вэ?','Цахилгаан дамжуулах чанартай',['Хөнгөн','Хий төлөвт','Өнгөгүй'],'Шинж чанарт суурилсан хэрэглээ.'),
+M('Металлоидын жишээ аль нь вэ?','Бор, цахиур',['Натри, кали','Хлор, бром','Неон, аргон'],'Металл, металл бишийн хоёр шинжийг үзүүлнэ.'),
+M('Хүчилтөрөгч ба хүхрийн алиных нь атомын радиус их вэ?','Хүхрийнх (давхраа олон)',['Хүчилтөрөгчийнх','Адил','Тооцох боломжгүй'],'Бүлгийн дагуу доош → радиус ихэснэ; металл биш шинж О-д илүү.'),
+M('Хөнгөнцагааны оксидын томьёо (валент III)?','Al₂O₃',['AlO','Al₃O₂','AlO₃'],'Ga₂O₃-тэй төстэй.'),
+T('IA ба IIA бүлгийн металлууд идэвхтэй металл.',true,'Үелэх хүснэгтийн зүүн талд.'),
+M('Шилжилтийн металл үелэх хүснэгтэд аль бүлгүүдэд байрлах вэ?','IB–VIIIB',['IA–VIIA','Зөвхөн VIIIA','IIIA–VA'],'Металл ба металл бишийн хооронд.')
+]}
+];
+
+/* ===== state ===== */
+const S={view:'home',topic:null,card:0,tab:'home',lab:'atom',quiz:null,q:''};
+const TOT_CARDS=TOPICS.reduce((a,t)=>a+t.cards.length,0);
+const learned=t=>t.cards.filter((_,i)=>P.cards[t.id+':'+i]).length;
+const starsOf=id=>P.stars[id]||0;
+const starHTML=(n,m=3)=>`<span class="stars">${Array.from({length:m},(_,i)=>`<span class="${i<n?'':'off'}">${IC.star}</span>`).join('')}</span>`;
+
+function header(){
+  const L=lvl(),base=L*150,nxt=base+150;
+  $('#lvname').textContent=`${L+1}-р шат · ${LV[L]}`;
+  $('#xptxt').textContent=P.xp+' XP';
+  $('#xpbar').style.width=Math.min(100,(P.xp-base)/150*100)+'%';
+  $('#streak').innerHTML=IC.flame+P.streak;
+  const tabs=[['home','Тоглох',IC.map],['lab','Лаборатори',IC.flask],['notes','Хураангуй',IC.book]];
+  $('#tabs').innerHTML=tabs.map(t=>`<button data-a="tab" data-v="${t[0]}" class="${S.tab===t[0]?'on':''}">${t[2]}<span>${t[1]}</span></button>`).join('');
+}
+
+/* ===== views ===== */
+function vHome(){
+  const done=Object.keys(P.cards).length, stars=TOPICS.reduce((a,t)=>a+starsOf(t.id),0)+starsOf('boss');
+  const pct=Math.round(done/TOT_CARDS*100);
+  return `<div class="stack">
+  <section class="hero"><span class="lbl" style="color:inherit;opacity:.85">9-р анги · Хими · 6–64-р хуудас</span>
+    <h1>Шалгалтад 100 аваад гарцгаая</h1>
+    <p>4 дэд бүлэг бүр: <b>картаар заал</b> → <b>тэмцээнээр шалга</b>. Зүрх 3-тай. Алдсан асуулт давтагдана.</p>
+    <div class="meters"><span class="pill">${IC.book} Карт ${done}/${TOT_CARDS}</span><span class="pill">${IC.star} Од ${stars}/15</span><span class="pill">${IC.bolt} ${P.xp} XP</span></div>
+  </section>
+  ${TOPICS.map(t=>{const l=learned(t),p=Math.round(l/t.cards.length*100);return `
+  <article class="card world">
+    <div class="tile t${t.c}"><span class="z">${t.z}</span><span class="s">${t.sym}</span><span class="n">${t.nm}</span></div>
+    <div style="min-width:0">
+      <div class="lbl">${t.num} · ${t.pages}</div>
+      <h3>${t.title}</h3>
+      <div class="mini"><div class="pb"><div style="width:${p}%;background:var(--${t.c})"></div></div><span>${l}/${t.cards.length} карт</span>${starHTML(starsOf(t.id))}</div>
+      <div class="acts"><button class="btn sm ${t.c==='c1'?'':'w'+t.c.slice(1)}" data-a="study" data-v="${t.id}">Карт үзэх</button><button class="btn sm alt" data-a="quiz" data-v="${t.id}">Тэмцээн</button></div>
+    </div>
+  </article>`}).join('')}
+  <article class="card boss"><div class="world"><div class="tile tc2" style="background:var(--c2)"><span class="z">∞</span><span class="s">Ω</span><span class="n">Босс</span></div>
+   <div><div class="lbl">Бүх бүлэг</div><h3>Эцсийн босс</h3><div class="mini">${starHTML(starsOf('boss'))}<span>18 холимог асуулт, 3 зүрх</span></div>
+   <button class="btn sm w2" data-a="quiz" data-v="boss">Босстой тулах</button></div></div></article>
+  <p class="lbl" style="text-align:center">Ахиц: ${pct}% · Явц зөвхөн энэ төхөөрөмжид хадгалагдана</p></div>`;
+}
+
+function vStudy(){
+  const t=TOPICS.find(x=>x.id===S.topic),c=t.cards[S.card],n=t.cards.length,key=t.id+':'+S.card;
+  return `<div class="stack">
+  <button class="back" data-a="home">← Газрын зураг</button>
+  <div class="lbl">${t.num} · ${t.title}</div>
+  <div class="dots">${t.cards.map((_,i)=>`<i class="${P.cards[t.id+':'+i]?'on':''} ${i===S.card?'cur':''}"></i>`).join('')}</div>
+  <article class="card sc">
+    <span class="lbl">Карт ${S.card+1} / ${n}</span><h2>${c.h}</h2>
+    <div class="body">${c.b}</div>
+    ${c.k?`<div class="tip"><b>Санаарай:</b> ${c.k}</div>`:''}
+  </article>
+  <div class="acts" style="justify-content:space-between">
+    <button class="btn alt" data-a="prev" ${S.card===0?'disabled':''}>← Өмнөх</button>
+    ${S.card<n-1?`<button class="btn" data-a="know">Мэдлээ ${P.cards[key]?'✓':''} →</button>`:`<button class="btn w3" data-a="finishcards">Тэмцээн эхлэх</button>`}
+  </div></div>`;
+}
+
+function renderQ(q,Q){
+  const st=Q.state,fbd=st==='fb';
+  if(q.t==='mc'||q.t==='tf'){
+    return `<div class="opts">${q.opts.map((o,i)=>{
+      let cl='opt';
+      if(fbd){ if(i===q.ok) cl+=' ok'; else if(i===Q.pick) cl+=' no'; }
+      return `<button class="${cl}" data-a="pick" data-v="${i}" ${fbd?'disabled':''}>${o}</button>`}).join('')}</div>`;
+  }
+  if(q.t==='num'){
+    return `<input class="numin" id="numin" type="text" inputmode="decimal" autocomplete="off" placeholder="Хариу" ${fbd?'disabled':''} value="${fbd?(q._val??''):''}">
+      ${q.u?`<div class="lbl" style="margin-top:6px">нэгж: ${q.u}</div>`:''}
+      ${fbd?'':`<div class="sp"></div><button class="btn" data-a="numcheck">Шалгах</button>`}`;
+  }
+  if(q.t==='ord'){
+    const picks=q._pick||[];
+    return `<div class="ordrow">${picks.map(i=>`<span class="chip picked">${q.shuf[i]}</span>`).join('')||'<span class="lbl">Зөв дарааллаар товш</span>'}</div>
+      <div class="acts">${q.shuf.map((s,i)=>`<button class="chip" data-a="ordpick" data-v="${i}" ${picks.includes(i)||fbd?'disabled':''}>${s}</button>`).join('')}</div>
+      ${fbd?'':`<div class="sp"></div><div class="acts"><button class="btn" data-a="ordcheck" ${picks.length<q.shuf.length?'disabled':''}>Шалгах</button><button class="btn alt" data-a="ordreset">Арилгах</button></div>`}`;
+  }
+  if(q.t==='mt'){
+    const d=q._done||[];
+    return `<div class="mt"><div class="col">${q.left.map(i=>`<button class="opt ${d.includes(i)?'done':''} ${q._sel===i?'sel':''}" data-a="mtl" data-v="${i}">${q.pairs[i][0]}</button>`).join('')}</div>
+      <div class="col">${q.right.map(r=>`<button class="opt" data-a="mtr" data-v="${r.replace(/"/g,'&quot;')}">${r}</button>`).join('')}</div></div>
+      <div class="lbl" style="margin-top:10px">Зүүн талыг сонгоод, баруун талаас тохирохыг товш</div>`;
+  }
+}
+function vQuiz(){
+  const Q=S.quiz,q=Q.list[Q.i];
+  const total=Q.list.length;
+  const t=Q.tid==='boss'?{title:'Эцсийн босс'}:TOPICS.find(x=>x.id===Q.tid);
+  return `<div class="stack"><div class="qtop">
+    <button class="back" data-a="home">✕</button>
+    <div class="pb" style="height:12px"><div style="width:${Math.min(100,Q.i/total*100)}%"></div></div>
+    <div class="hearts">${[0,1,2].map(i=>`<span class="${i<Q.hearts?'':'off'}">${IC.heart}</span>`).join('')}</div></div>
+    <div class="lbl">${t.title}${q._wrong?' · давтлага':''}</div>
+    <article class="card"><div class="q">${q.q}</div>${renderQ(q,Q)}
+    ${Q.state==='fb'?`<div class="fb ${Q.fb?'ok':'no'} bounce"><b class="h">${Q.fb?'Зөв!':'Буруу'}</b><div>${q.e||''}${!Q.fb&&q.t!=='mc'&&q.t!=='tf'?'':''}</div>${!Q.fb&&q.t==='mc'?`<div><b>Зөв хариу:</b> ${q.a}</div>`:''}${!Q.fb&&q.t==='num'?`<div><b>Зөв хариу:</b> ${q.a}</div>`:''}<button class="btn" data-a="next">Үргэлжлүүл</button></div>`:''}
+    </article></div>`;
+}
+function vResult(){
+  const Q=S.quiz,r=Q.res;
+  if(r.dead) return `<div class="card result"><div class="big" style="color:var(--bad)">${IC.heart}</div><h2>Зүрх дууслаа</h2><p>Картуудаа дахин уншаад эргэж ир. Алдсан сэдвээ давтвал дараагийн удаа амархан.</p><div class="kpis"><span class="kpi">${Q.first} зөв (анхны оролдлогоор)</span></div><div class="acts" style="justify-content:center"><button class="btn" data-a="quiz" data-v="${Q.tid}">Дахин оролд</button>${Q.tid!=='boss'?`<button class="btn alt" data-a="study" data-v="${Q.tid}">Карт үзэх</button>`:''}<button class="btn alt" data-a="home">Газрын зураг</button></div></div>`;
+  return `<div class="card result"><div class="big bounce">${starHTML(r.stars)}</div><h2>${r.stars===3?'Төгс!':r.stars===2?'Сайн ажиллалаа!':'Дуусгалаа!'}</h2>
+  <div class="kpis"><span class="kpi">+${r.xp} XP</span><span class="kpi">${Q.first}/${Q.total} анхны зөв</span><span class="kpi">${IC.heart} ${Q.hearts}/3</span></div>
+  <div class="acts" style="justify-content:center"><button class="btn" data-a="quiz" data-v="${Q.tid}">Дахин тоглох</button><button class="btn alt" data-a="home">Газрын зураг</button></div></div>`;
+}
+
+/* notes */
+function vNotes(){
+  const q=S.q.trim().toLowerCase();
+  const strip=h=>h.replace(/<[^>]+>/g,' ').toLowerCase();
+  return `<div class="stack"><h2>Хураангуй</h2><p style="margin:0;color:var(--ink2)">6–64-р хуудасны бүх тодорхойлолт, гол санаа нэг дор. Шалгалтын өмнө хурдан давт.</p>
+  <input class="search" id="search" placeholder="Хайх: изотоп, диффуз, галоген…" value="${S.q.replace(/"/g,'&quot;')}"></div>
+  ${TOPICS.map(t=>{
+    const cs=t.cards.filter(c=>!q||strip(c.h+' '+c.b+' '+(c.k||'')).includes(q));
+    if(!cs.length) return '';
+    return `<div class="tsec"><div class="tile t${t.c}"><span class="z">${t.z}</span><span class="s">${t.sym}</span><span class="n"></span></div><div><div class="lbl">${t.num}</div><h3>${t.title}</h3></div></div>
+    ${cs.map(c=>`<details ${q?'open':''}><summary>${c.h}</summary><div class="in body">${c.b}${c.k?`<div class="tip" style="margin-top:8px"><b>Санаарай:</b> ${c.k}</div>`:''}</div></details>`).join('')}`}).join('')}`;
+}
+
+/* lab */
+const NAMES=['Устөрөгч','Гели','Лити','Берилли','Бор','Нүүрстөрөгч','Азот','Хүчилтөрөгч','Фтор','Неон','Натри','Магни','Хөнгөнцагаан','Цахиур','Фосфор','Хүхэр','Хлор','Аргон','Кали','Кальци'];
+const SYM=['H','He','Li','Be','B','C','N','O','F','Ne','Na','Mg','Al','Si','P','S','Cl','Ar','K','Ca'];
+const DEFN=[0,2,4,5,6,6,7,8,10,10,12,12,14,14,16,16,18,22,20,20];
+const GRP=['IA','IIA','IIIA','IVA','VA','VIA','VIIA','VIIIA'];
+const A={z:11,n:12};
+function shells(z){const s=[];let r=z;for(const cap of [2,8,8,8]){if(r<=0)break;const x=Math.min(cap,r);s.push(x);r-=x}return s}
+function atomSVG(z){
+  const sh=shells(z),R=[36,62,88,114];let out='';
+  sh.forEach((c,i)=>{out+=`<circle cx="130" cy="130" r="${R[i]}" fill="none" stroke="var(--line)" stroke-width="2"/>`;
+    for(let k=0;k<c;k++){const a=2*Math.PI*k/c-Math.PI/2+i*0.4;out+=`<circle cx="${130+R[i]*Math.cos(a)}" cy="${130+R[i]*Math.sin(a)}" r="6" fill="var(--c2)"/>`}});
+  out+=`<circle cx="130" cy="130" r="22" fill="var(--c3)"/><text x="130" y="135" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="14" font-weight="700" fill="var(--on)">+${z}</text>`;
+  return `<svg viewBox="0 0 260 260" width="240" height="240" role="img" aria-label="Атомын бүтэц">${out}</svg>`;
+}
+function atomInfo(){
+  const z=A.z,sh=shells(z),val=sh[sh.length-1],mass=z+A.n,def=DEFN[z-1];
+  const grp=z===2?'VIIIA':GRP[val-1];
+  const stab=A.n>z?`<span class="tag no">Нейтрон &gt; протон → задрах хандлагатай (тогтворгүй)</span>`:`<span class="tag ok">Нейтрон ≤ протон</span>`;
+  const iso=A.n===def?'Түгээмэл (байгалийн) изотоп':`Изотоп: ${SYM[z-1]}-${mass} (түгээмэл нь ${SYM[z-1]}-${z+def})`;
+  return `<div class="atomwrap"><div style="text-align:center">${atomSVG(z)}</div><div class="stack" style="gap:10px">
+   <div style="display:flex;gap:14px;align-items:center"><div class="sym"><span class="m">${mass}</span><span class="ss">${SYM[z-1]}</span><span class="zz">${z}</span></div><div><h3>${NAMES[z-1]}</h3><div class="lbl">${iso}</div></div></div>
+   <div class="info"><div>Протон<b>${z}</b></div><div>Электрон<b>${z}</b></div><div>Нейтрон<b>${A.n}</b></div><div>Массын тоо<b>${mass}</b></div><div>Давхрааны тоо (үе)<b>${sh.length}</b></div><div>Валентын e (бүлэг)<b>${val} · ${grp}</b></div></div>
+   <div class="mono" style="font-weight:700">+${z} ${sh.map(()=>')').join(' ')} &nbsp; ${sh.join('-')}</div>${stab}</div></div>`;
+}
+function vLab(){
+  return `<div class="stack"><h2>Лаборатори</h2>
+  <div class="seg"><button data-a="lab" data-v="atom" class="${S.lab==='atom'?'on':''}">Атом бүтээгч</button><button data-a="lab" data-v="gas" class="${S.lab==='gas'?'on':''}">Хийн лаборатор</button></div>
+  ${S.lab==='atom'?`<div class="card stack">
+    <div class="stepper"><span class="lbl">Протон (дэс дугаар)</span><button class="btn alt sm" data-a="zdn">−</button><b id="zv">${A.z}</b><button class="btn alt sm" data-a="zup">+</button></div>
+    <div class="stepper"><span class="lbl">Нейтрон</span><button class="btn alt sm" data-a="ndn">−</button><b id="nv">${A.n}</b><button class="btn alt sm" data-a="nup">+</button></div>
+    <div id="atominfo">${atomInfo()}</div>
+    <p class="tip" style="margin:0">Нейтроны тоог өөрчилж <b>изотоп</b> гарга: протон ижил → ижил элемент, нүд ижил. Бүлэг = валентын электрон, үе = давхрааны тоо.</p></div>`
+  :`<div class="card stack">
+    <div class="seg"><button data-a="gm" data-v="p" class="${G.mode==='p'?'on':''}">Даралт</button><button data-a="gm" data-v="d" class="${G.mode==='d'?'on':''}">Диффуз</button></div>
+    <canvas id="cv" height="260" aria-label="Хийн молекулын загвар"></canvas>
+    <div class="info" id="gread"></div>
+    ${G.mode==='p'?`<div class="ctl"><label for="gT">Температур <b id="gTv"></b></label><input type="range" id="gT" min="100" max="500" step="10" value="${G.T}"></div>
+    <div class="ctl"><label for="gV">Эзлэхүүн <b id="gVv"></b></label><input type="range" id="gV" min="35" max="100" step="5" value="${G.V}"></div>
+    <p class="tip" style="margin:0">Температурыг өсгөвөл хурд ↑ → мөргөлдөлт ↑ → <b>даралт ↑</b>. Эзлэхүүнийг багасгавал мөргөлдөлт ↑ → <b>даралт ↑</b>.</p>`
+    :`<div class="ctl"><label for="gT2">Температур <b id="gTv"></b></label><input type="range" id="gT2" min="100" max="500" step="10" value="${G.T}"></div>
+    <div class="ctl"><label for="gM">Улаан хэсгийн масс <b id="gMv"></b></label><input type="range" id="gM" min="1" max="4" step="0.5" value="${G.M}"></div>
+    <button class="btn w2" data-a="gwall" id="wallbtn">${G.wall?'Таславчийг авах':'Дахин эхлүүлэх'}</button>
+    <p class="tip" style="margin:0">Таславчийг аваад улаан (<span class="mono">NH₃</span> шиг) ба цэнхэр хэсгүүд холилдохыг хар. <b>Масс ихсэх → хурд буурах → диффуз удаан.</b> Температур ихсэхэд хурдан.</p>`}
+  </div>`}</div>`;
+}
+
+/* ===== gas simulation ===== */
+const G={mode:'p',T:300,V:100,M:1,wall:true,parts:[],hits:[],raf:0,last:0,W:0,H:260};
+function gasInit(){
+  const cv=$('#cv');if(!cv)return;
+  const dpr=window.devicePixelRatio||1,W=cv.clientWidth,H=260;G.W=W;G.H=H;cv.width=W*dpr;cv.height=H*dpr;
+  G.ctx=cv.getContext('2d');G.ctx.setTransform(dpr,0,0,dpr,0,0);G.hits=[];
+  const n=G.mode==='p'?36:30;G.parts=[];
+  const bw=G.mode==='p'?W*G.V/100:W;
+  for(let i=0;i<(G.mode==='p'?n:n*2);i++){
+    const side=i<n?0:1,a=Math.random()*6.283;
+    const x=G.mode==='p'?8+Math.random()*(bw-16):(side===0?8+Math.random()*(W/2-16):W/2+8+Math.random()*(W/2-16));
+    G.parts.push({x,y:8+Math.random()*(H-16),a,side,hot:Math.random()});
+  }
+  G.wall=true;G.last=performance.now();cancelAnimationFrame(G.raf);gasLoop();
+}
+function gasLoop(t){
+  const cv=$('#cv');if(!cv||S.view!=='lab'||S.lab!=='gas'||!G.ctx){return}
+  t=t||performance.now();const dt=Math.min(0.05,(t-G.last)/1000);G.last=t;
+  const W=G.W,H=G.H,c=G.ctx,bw=G.mode==='p'?W*G.V/100:W;
+  c.clearRect(0,0,W,H);
+  const cs=getComputedStyle(document.documentElement);
+  const col=n=>cs.getPropertyValue(n).trim();
+  c.fillStyle=col('--card');c.fillRect(0,0,bw,H);
+  c.strokeStyle=col('--ink2');c.lineWidth=3;c.strokeRect(1.5,1.5,bw-3,H-3);
+  if(G.mode==='d'&&G.wall){c.beginPath();c.moveTo(W/2,0);c.lineTo(W/2,H);c.stroke()}
+  const base=11*Math.sqrt(G.T);
+  for(const p of G.parts){
+    const m=(G.mode==='d'&&p.side===0)?G.M:1;
+    const v=(G.mode==='p'?base*(0.7+p.hot*0.6):base/Math.sqrt(m)*(0.7+p.hot*0.6));
+    p.x+=Math.cos(p.a)*v*dt;p.y+=Math.sin(p.a)*v*dt;
+    const lo=4,hiX=bw-4,hiY=H-4;let xl=lo,xh=hiX;
+    if(G.mode==='d'&&G.wall){if(p.side===0)xh=W/2-4;else xl=W/2+4}
+    let hit=false;
+    if(p.x<xl){p.x=xl;p.a=Math.PI-p.a;hit=true}
+    if(p.x>xh){p.x=xh;p.a=Math.PI-p.a;hit=true}
+    if(p.y<lo){p.y=lo;p.a=-p.a;hit=true}
+    if(p.y>hiY){p.y=hiY;p.a=-p.a;hit=true}
+    if(hit&&G.mode==='p')G.hits.push(t);
+    c.fillStyle=G.mode==='p'?col('--c1'):(p.side===0?col('--c3'):col('--c2'));
+    c.beginPath();c.arc(p.x,p.y,G.mode==='d'&&p.side===0?3+m*1.6:4.5,0,6.283);c.fill();
+  }
+  if(G.mode==='p'){
+    while(G.hits.length&&t-G.hits[0]>2000)G.hits.shift();
+    const rate=G.hits.length/2,per=2*(bw+H);
+    $('#gread').innerHTML=`<div>Мөргөлдөлт / с<b>${Math.round(rate)}</b></div><div>Даралт (харьцангуй)<b>${(rate/per*100).toFixed(0)}</b></div><div>Хурд (дундаж)<b>${Math.round(base)} px/с</b></div>`;
+    $('#gTv').textContent=G.T+' К';$('#gVv').textContent=G.V+'%';
+  }else{
+    const red=G.parts.filter(p=>p.side===0),right=red.filter(p=>p.x>W/2).length;
+    $('#gread').innerHTML=`<div>Улаан баруун талд<b>${Math.round(right/red.length*100)}%</b></div><div>Хөнгөн/хүнд хэсэг<b>${G.M}×</b></div><div>Таславч<b>${G.wall?'байна':'авсан'}</b></div>`;
+    $('#gTv').textContent=G.T+' К';$('#gMv').textContent=G.M+' (харьц.)';
+  }
+  G.raf=requestAnimationFrame(gasLoop);
+}
+
+/* ===== quiz engine ===== */
+function prep(q,wrong){
+  const o=Object.assign({},q);o._wrong=!!wrong;
+  if(q.t==='mc'){const a=shuffle([q.a,...q.w]);o.opts=a;o.ok=a.indexOf(q.a)}
+  else if(q.t==='tf'){o.opts=['Үнэн','Худал'];o.ok=q.a?0:1}
+  else if(q.t==='ord'){o.shuf=shuffle(q.items.slice());if(o.shuf.join()===q.items.join())o.shuf=q.items.slice().reverse();o._pick=[]}
+  else if(q.t==='mt'){o.left=shuffle(q.pairs.map((_,i)=>i));o.right=shuffle([...new Set(q.pairs.map(p=>p[1]))]);o._done=[];o._sel=null}
+  return o;
+}
+function startQuiz(id){
+  const pool=id==='boss'?TOPICS.flatMap(t=>t.qs):TOPICS.find(t=>t.id===id).qs;
+  const n=id==='boss'?18:12;
+  let list;
+  if(id==='boss'){list=TOPICS.flatMap(t=>shuffle(t.qs).slice(0,Math.ceil(n/4)));list=shuffle(list).slice(0,n)}
+  else list=shuffle(pool).slice(0,n);
+  S.quiz={tid:id,list:list.map(q=>prep(q,false)),i:0,hearts:3,first:0,xp:0,state:'ask',fb:null,pick:null,total:list.length};
+  S.view='quiz';render();
+}
+function answer(ok){
+  const Q=S.quiz,q=Q.list[Q.i];
+  if(ok){if(!q._wrong){Q.first++;Q.xp+=10}}
+  else{Q.hearts--;if(!q._wrong)Q.list.push(prep(q,true))}
+  Q.state='fb';Q.fb=ok;render();
+}
+function next(){
+  const Q=S.quiz;
+  if(Q.hearts<=0){Q.res={dead:true};S.view='result';render();return}
+  Q.i++;Q.state='ask';Q.pick=null;
+  if(Q.i>=Q.list.length){
+    const stars=Q.hearts>=3?3:Q.hearts===2?2:1,bonus=20+stars*10;
+    P.stars[Q.tid]=Math.max(starsOf(Q.tid),stars);P.xp+=Q.xp+bonus;save();
+    Q.res={stars,xp:Q.xp+bonus};S.view='result';
+  }
+  render();
+}
+const normNum=s=>parseFloat(String(s).replace(',','.').replace(/\s/g,''));
+
+/* ===== actions ===== */
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-a]');if(!b)return;
+  const a=b.dataset.a,v=b.dataset.v,Q=S.quiz;
+  switch(a){
+    case 'tab':S.tab=v;S.view=v;render();break;
+    case 'home':S.tab='home';S.view='home';render();break;
+    case 'study':S.topic=v;S.card=0;S.tab='home';S.view='study';render();window.scrollTo(0,0);break;
+    case 'prev':S.card=Math.max(0,S.card-1);render();window.scrollTo(0,0);break;
+    case 'know':{const t=TOPICS.find(x=>x.id===S.topic);const k=t.id+':'+S.card;if(!P.cards[k]){P.cards[k]=1;P.xp+=3;save()}S.card++;render();window.scrollTo(0,0);break}
+    case 'finishcards':{const t=TOPICS.find(x=>x.id===S.topic);const k=t.id+':'+S.card;if(!P.cards[k]){P.cards[k]=1;P.xp+=3;save()}startQuiz(S.topic);window.scrollTo(0,0);break}
+    case 'quiz':startQuiz(v);window.scrollTo(0,0);break;
+    case 'pick':{if(Q.state!=='ask')break;Q.pick=+v;answer(+v===Q.list[Q.i].ok);break}
+    case 'next':next();window.scrollTo(0,0);break;
+    case 'numcheck':{const q=Q.list[Q.i],inp=$('#numin');const x=normNum(inp.value);if(isNaN(x)){inp.focus();break}q._val=inp.value;answer(Math.abs(x-q.a)<=(q.tol||1e-9));break}
+    case 'ordpick':{const q=Q.list[Q.i];q._pick.push(+v);render();break}
+    case 'ordreset':{Q.list[Q.i]._pick=[];render();break}
+    case 'ordcheck':{const q=Q.list[Q.i];answer(q._pick.map(i=>q.shuf[i]).join('|')===q.items.join('|'));break}
+    case 'mtl':{const q=Q.list[Q.i];if(q._done.includes(+v))break;q._sel=+v;render();break}
+    case 'mtr':{const q=Q.list[Q.i];if(q._sel==null)break;
+      if(q.pairs[q._sel][1]===v){q._done.push(q._sel);q._sel=null;
+        if(q._done.length===q.pairs.length){answer(!q._miss);break}
+        render();
+      }else{q._miss=true;b.classList.add('no','shake');setTimeout(()=>b.classList.remove('no','shake'),400)}
+      break}
+    case 'lab':S.lab=v;render();break;
+    case 'zup':A.z=Math.min(20,A.z+1);A.n=DEFN[A.z-1];labAtomRefresh();break;
+    case 'zdn':A.z=Math.max(1,A.z-1);A.n=DEFN[A.z-1];labAtomRefresh();break;
+    case 'nup':A.n=Math.min(25,A.n+1);labAtomRefresh();break;
+    case 'ndn':A.n=Math.max(0,A.n-1);labAtomRefresh();break;
+    case 'gm':G.mode=v;render();break;
+    case 'gwall':{if(G.wall){G.wall=false;b.textContent='Дахин эхлүүлэх'}else{gasInit();b.textContent='Таславчийг авах'}break}
+  }
+});
+function labAtomRefresh(){$('#zv').textContent=A.z;$('#nv').textContent=A.n;$('#atominfo').innerHTML=atomInfo()}
+document.addEventListener('input',e=>{
+  const id=e.target.id;
+  if(id==='gT'||id==='gT2')G.T=+e.target.value;
+  else if(id==='gV')G.V=+e.target.value;
+  else if(id==='gM')G.M=+e.target.value;
+  else if(id==='search'){S.q=e.target.value;const pos=e.target.selectionStart;render();const s=$('#search');if(s){s.focus();s.setSelectionRange(pos,pos)}}
+});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='numin'){e.preventDefault();const b=document.querySelector('[data-a="numcheck"]');if(b)b.click()}});
+$('#themebtn').addEventListener('click',()=>{
+  const r=document.documentElement,cur=r.getAttribute('data-theme');
+  const dark=cur?cur==='dark':matchMedia('(prefers-color-scheme:dark)').matches;
+  r.setAttribute('data-theme',dark?'light':'dark');
+});
+
+/* ===== render ===== */
+function render(){
+  header();
+  const v=S.view,app=$('#app');
+  app.innerHTML=v==='home'?vHome():v==='study'?vStudy():v==='quiz'?vQuiz():v==='result'?vResult():v==='lab'?vLab():v==='notes'?vNotes():'';
+  if(v==='lab'&&S.lab==='gas')gasInit();
+  if(v==='quiz'&&S.quiz.state==='ask'&&S.quiz.list[S.quiz.i].t==='num'){const i=$('#numin');if(i)i.focus({preventScroll:true})}
+}
+render();
+</script>
+
+</body></html>

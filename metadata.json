@@ -1,0 +1,6 @@
+{
+  "name": "PreMindQuiz — Интерактив Хичээл, Флэшкарт ба Шалгалтын Студи",
+  "description": "Багш болон сурагчдад зориулсан хиймэл оюунтай үзүүлэн (presentation), флэшкарт (flashcard), интерактив сорил (quiz) бүтээх, давтах сургалтын платформ.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

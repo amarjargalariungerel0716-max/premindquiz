@@ -1,0 +1,234 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global safety net: deny everything by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isVerifiedUser() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && request.auth.token.email == 'amarjargalariungerel0716@gmail.com';
+    }
+
+    function isValidUserAccount(data) {
+      return data.keys().hasAll([
+          'uid',
+          'email',
+          'displayName',
+          'freeCredits',
+          'paidCredits',
+          'totalGenerated',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid',
+          'email',
+          'displayName',
+          'photoURL',
+          'freeCredits',
+          'paidCredits',
+          'totalGenerated',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidId(data.uid)
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 254
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120
+        && (!('photoURL' in data) || (data.photoURL is string && data.photoURL.size() <= 500))
+        && data.freeCredits is int && data.freeCredits >= 0 && data.freeCredits <= 3
+        && data.paidCredits is int && data.paidCredits >= 0 && data.paidCredits <= 10000
+        && data.totalGenerated is int && data.totalGenerated >= 0 && data.totalGenerated <= 100000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPlanTuple(data) {
+      return (data.planId == 'mini_5500' && data.amountMnt == 5500 && data.creditsToGrant == 5)
+        || (data.planId == 'standard_9500' && data.amountMnt == 9500 && data.creditsToGrant == 12)
+        || (data.planId == 'pro_15000' && data.amountMnt == 15000 && data.creditsToGrant == 25)
+        || (data.planId == 'order_5500' && data.amountMnt == 5500 && data.creditsToGrant == 0)
+        || (data.planId == 'order_9500' && data.amountMnt == 9500 && data.creditsToGrant == 0)
+        || (data.planId == 'order_15000' && data.amountMnt == 15000 && data.creditsToGrant == 0);
+    }
+
+    function isValidPaymentRequest(data) {
+      return data.keys().hasAll([
+          'id',
+          'userId',
+          'userEmail',
+          'userName',
+          'planId',
+          'planName',
+          'amountMnt',
+          'creditsToGrant',
+          'transferCode',
+          'status',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'userId',
+          'userEmail',
+          'userName',
+          'planId',
+          'planName',
+          'amountMnt',
+          'creditsToGrant',
+          'packId',
+          'packTitle',
+          'transferCode',
+          'payerPhone',
+          'note',
+          'status',
+          'adminNote',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidId(data.id)
+        && isValidId(data.userId)
+        && data.userEmail is string && data.userEmail.size() >= 3 && data.userEmail.size() <= 254
+        && data.userName is string && data.userName.size() >= 1 && data.userName.size() <= 120
+        && data.planId in [
+          'mini_5500',
+          'standard_9500',
+          'pro_15000',
+          'order_5500',
+          'order_9500',
+          'order_15000'
+        ]
+        && data.planName is string && data.planName.size() >= 2 && data.planName.size() <= 100
+        && data.amountMnt is int
+        && data.creditsToGrant is int
+        && isValidPlanTuple(data)
+        && (!('packId' in data) || isValidId(data.packId))
+        && (!('packTitle' in data) || (data.packTitle is string && data.packTitle.size() <= 200))
+        && data.transferCode is string && data.transferCode.size() >= 4 && data.transferCode.size() <= 40
+        && (!('payerPhone' in data) || (data.payerPhone is string && data.payerPhone.size() <= 30))
+        && (!('note' in data) || (data.note is string && data.note.size() <= 300))
+        && data.status in ['pending', 'approved', 'rejected']
+        && (!('adminNote' in data) || (data.adminNote is string && data.adminNote.size() <= 300))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserAccount(incoming())
+        && incoming().uid == request.auth.uid
+        && incoming().email == request.auth.token.email
+        && incoming().freeCredits == 3
+        && incoming().paidCredits == 0
+        && incoming().totalGenerated == 0
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidId(userId)
+        && isVerifiedUser()
+        && isValidUserAccount(incoming())
+        && incoming().uid == existing().uid
+        && incoming().email == existing().email
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (isAdmin()
+            && incoming().diff(existing()).affectedKeys().hasOnly(['paidCredits', 'updatedAt'])
+            && incoming().paidCredits >= existing().paidCredits)
+          || (isOwner(userId)
+            && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'photoURL', 'updatedAt']))
+          || (isOwner(userId)
+            && incoming().diff(existing()).affectedKeys().hasOnly(['freeCredits', 'paidCredits', 'totalGenerated', 'updatedAt'])
+            && incoming().totalGenerated == existing().totalGenerated + 1
+            && (
+              (existing().freeCredits > 0
+                && incoming().freeCredits == existing().freeCredits - 1
+                && incoming().paidCredits == existing().paidCredits)
+              || (existing().freeCredits == 0
+                && existing().paidCredits > 0
+                && incoming().freeCredits == 0
+                && incoming().paidCredits == existing().paidCredits - 1)
+            ))
+        );
+
+      allow delete: if false;
+    }
+
+    match /paymentRequests/{requestId} {
+      allow get: if isValidId(requestId)
+        && isVerifiedUser()
+        && (existing().userId == request.auth.uid || isAdmin());
+
+      allow list: if isVerifiedUser()
+        && (resource.data.userId == request.auth.uid || isAdmin());
+
+      allow create: if isValidId(requestId)
+        && isVerifiedUser()
+        && isValidPaymentRequest(incoming())
+        && incoming().id == requestId
+        && incoming().userId == request.auth.uid
+        && incoming().userEmail == request.auth.token.email
+        && incoming().status == 'pending'
+        && !('adminNote' in incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidId(requestId)
+        && isVerifiedUser()
+        && isValidPaymentRequest(incoming())
+        && incoming().id == existing().id
+        && incoming().userId == existing().userId
+        && incoming().userEmail == existing().userEmail
+        && incoming().planId == existing().planId
+        && incoming().amountMnt == existing().amountMnt
+        && incoming().creditsToGrant == existing().creditsToGrant
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && existing().status == 'pending'
+        && (
+          (isAdmin()
+            && incoming().status in ['approved', 'rejected']
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'adminNote', 'updatedAt']))
+          || (existing().userId == request.auth.uid
+            && incoming().status == 'pending'
+            && incoming().diff(existing()).affectedKeys().hasOnly(['payerPhone', 'note', 'updatedAt']))
+        );
+
+      allow delete: if false;
+    }
+
+    match /test/{docId} {
+      allow get: if docId == 'connection';
+      allow list, write: if false;
+    }
+  }
+}
