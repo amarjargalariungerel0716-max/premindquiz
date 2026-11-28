@@ -147,7 +147,7 @@ export function TopBar({ activeView, onSelectView, onCreateNew }: TopBarProps) {
           </nav>
 
           <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-[#E3ECE9]">
-            {firebaseUser ? (
+            {firebaseUser && (
               <>
                 <button
                   type="button"
