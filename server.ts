@@ -489,7 +489,7 @@ async function fetchImageAsPart(url: string): Promise<Part | null> {
   }
 }
 
-async function createServer() {
+export async function createApp() {
   const app = express();
   app.use(express.json({ limit: '20mb' }));
 
@@ -921,9 +921,13 @@ async function createServer() {
     });
   }
 
-  app.listen(PORT, '0.0.0.0', () => {
-    console.log(`PreMindQuiz server running on http://0.0.0.0:${PORT}`);
-  });
+  return app;
 }
 
-createServer();
+if (process.env.VERCEL !== '1') {
+  createApp().then((app) => {
+    app.listen(PORT, '0.0.0.0', () => {
+      console.log(`PreMindQuiz server running on http://0.0.0.0:${PORT}`);
+    });
+  });
+}
