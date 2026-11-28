@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from 'react';
 import { TopBar, type WorkspaceView } from './components/TopBar';
 import { HeroSection } from './components/HeroSection';
 import { HowToUseSection } from './components/HowToUseSection';
-import { PricingAndContactSection } from './components/PricingAndContactSection';
 import { AuthAndPricingModals } from './components/AuthAndPricingModals';
 import { LessonCreator } from './components/LessonCreator';
 import { EbookVault } from './components/EbookVault';
@@ -257,8 +256,6 @@ export default function App() {
               onNavigate={switchView}
               onStartCreator={openCreator}
             />
-
-            <PricingAndContactSection />
 
             <PackLibrary
               packs={allPacks}
