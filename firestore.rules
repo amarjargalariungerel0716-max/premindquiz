@@ -178,6 +178,12 @@ service cloud.firestore {
                 && incoming().freeCredits == 0
                 && incoming().paidCredits == existing().paidCredits - 1)
             ))
+          || (isOwner(userId)
+            && incoming().diff(existing()).affectedKeys().hasOnly(['freeCredits', 'updatedAt'])
+            && existing().freeCredits > 1
+            && incoming().freeCredits == 1
+            && incoming().paidCredits == existing().paidCredits
+            && incoming().totalGenerated == existing().totalGenerated)
         );
 
       allow delete: if false;
