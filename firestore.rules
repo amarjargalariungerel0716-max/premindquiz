@@ -196,7 +196,7 @@ service cloud.firestore {
         && isValidPaymentRequest(incoming())
         && incoming().id == requestId
         && incoming().userId == request.auth.uid
-        && incoming().userEmail == request.auth.token.email
+        && (request.auth.token.email == null || incoming().userEmail == request.auth.token.email)
         && incoming().status == 'pending'
         && !('adminNote' in incoming())
         && incoming().createdAt == request.time
