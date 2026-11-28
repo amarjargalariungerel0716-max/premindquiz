@@ -7,7 +7,7 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { onAuthStateChanged, signInWithPopup, signOut, type User } from 'firebase/auth';
+import { onAuthStateChanged, signInAnonymously, signInWithPopup, signOut, type User } from 'firebase/auth';
 import {
   collection,
   doc,
@@ -136,7 +136,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       0,
       120
     );
-    const safeEmail = (user.email || '').slice(0, 254);
+    const safeEmail = (user.email || `guest+${user.uid}@premindquiz.local`).slice(0, 254);
     const safePhoto = user.photoURL ? user.photoURL.slice(0, 500) : undefined;
 
     try {
@@ -147,7 +147,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             uid: user.uid,
             email: safeEmail,
             displayName: safeDisplayName,
-            freeCredits: 3,
+            freeCredits: 1,
             paidCredits: 0,
             totalGenerated: 0,
             createdAt: serverTimestamp(),
@@ -165,7 +165,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
-    const unsub = onAuthStateChanged(auth, async (user) => {
+    const unsub = onAuthStateChanged(auth, async (currentUser) => {
+      if (!currentUser) {
+        try {
+          await signInAnonymously(auth);
+        } catch (error) {
+          console.error('Anonymous sign-in failed:', error);
+          setAuthReady(true);
+        }
+        return;
+      }
+      const user = currentUser;
       setFirebaseUser(user);
       setAuthReady(true);
       if (user) {
@@ -342,7 +352,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       packId?: string;
       packTitle?: string;
     }) => {
-      if (!firebaseUser || !firebaseUser.email) {
+      if (!firebaseUser) {
         throw new Error('AUTH_REQUIRED');
       }
 
@@ -375,8 +385,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const payload: Record<string, unknown> = {
         id: reqId,
         userId: firebaseUser.uid,
-        userEmail: firebaseUser.email.slice(0, 254),
-        userName: (firebaseUser.displayName || firebaseUser.email.split('@')[0] || 'Хэрэглэгч').slice(
+        userEmail: (firebaseUser.email || `guest+${firebaseUser.uid}@premindquiz.local`).slice(0, 254),
+        userName: (firebaseUser.displayName || firebaseUser.email?.split('@')[0] || 'Зочин').slice(
           0,
           120
         ),
