@@ -452,19 +452,46 @@ async function fetchEcontentPageUrls(econtentId: string): Promise<string[]> {
   if (Array.isArray(cached) && cached.length > 0) {
     return cached;
   }
-  const res = await fetch(`https://econtent.edu.mn/pages/more.php?id=${econtentId}`);
+
+  const res = await fetch(`https://econtent.edu.mn/pages/more.php?id=${econtentId}`, {
+    headers: {
+      Accept: 'application/json, text/html, */*',
+      'User-Agent': 'Mozilla/5.0 (compatible; PreMindQuiz/1.0)',
+      Referer: 'https://econtent.edu.mn/',
+    },
+  });
   if (!res.ok) {
     throw new Error(`ECONTENT_HTTP_${res.status}`);
   }
-  const html = await res.text();
+
+  const responseText = await res.text();
   const urls: string[] = [];
-  const regex = /"(https:\\\/\\\/econtent\.edu\.mn\\\/content\\\/[^"]+\.(?:jpg|jpeg|png))"/gi;
-  for (const match of html.matchAll(regex)) {
-    const clean = match[1].replace(/\\\//g, '/').replace(/ /g, '%20');
-    if (!urls.includes(clean)) {
-      urls.push(clean);
+  // econtent returns escaped JSON URLs on some pages and plain URLs on others.
+  // Extract candidates first, then validate host/path instead of relying on one exact HTML shape.
+  const candidates = responseText.match(/https?:[^\s"'<>]+/gi) || [];
+  for (const candidate of candidates) {
+    const normalized = candidate
+      .replace(/\\\//g, '/')
+      .replace(/&amp;/gi, '&')
+      .replace(/\\u0026/gi, '&')
+      .replace(/[),;\]]+$/g, '')
+      .replace(/ /g, '%20');
+    try {
+      const parsed = new URL(normalized);
+      if (
+        parsed.protocol === 'https:' &&
+        parsed.hostname === 'econtent.edu.mn' &&
+        parsed.pathname.startsWith('/content/') &&
+        /\.(?:jpe?g|png|webp)$/i.test(parsed.pathname)
+      ) {
+        const clean = parsed.toString();
+        if (!urls.includes(clean)) urls.push(clean);
+      }
+    } catch {
+      // Ignore malformed URL candidates from the upstream response.
     }
   }
+
   if (urls.length > 0) {
     econtentPagesCache[econtentId] = urls;
   }
@@ -475,7 +502,12 @@ async function fetchImageAsPart(url: string): Promise<Part | null> {
   try {
     const safeUrl = url.replace(/ /g, '%20');
     if (!safeUrl.startsWith('https://econtent.edu.mn/content/')) return null;
-    const res = await fetch(safeUrl);
+    const res = await fetch(safeUrl, {
+      headers: {
+        'User-Agent': 'Mozilla/5.0 (compatible; PreMindQuiz/1.0)',
+        Referer: 'https://econtent.edu.mn/',
+      },
+    });
     if (!res.ok) return null;
     const buf = Buffer.from(await res.arrayBuffer());
     return {
@@ -493,6 +525,17 @@ export async function createApp() {
   const app = express();
   app.use(express.json({ limit: '20mb' }));
 
+  // Non-sensitive diagnostics for verifying the deployed API without exposing secrets.
+  app.get('/api/premind/health', (_req, res) => {
+    return res.json({
+      ok: true,
+      geminiConfigured: Boolean(process.env.GEMINI_API_KEY),
+      firebaseAdminConfigured: Boolean(firebaseAdminApp),
+      cachedBookCount: Object.keys(econtentPagesCache).length,
+      timestamp: new Date().toISOString(),
+    });
+  });
+
   // Same-origin proxy strictly for official econtent.edu.mn textbook page JPEGs
   app.get('/api/premind/econtent-asset', async (req, res) => {
     const rawUrl = String(req.query.url || '').replace(/ /g, '%20');
@@ -500,7 +543,12 @@ export async function createApp() {
       return res.status(400).send('Invalid asset URL');
     }
     try {
-      const upstream = await fetch(rawUrl);
+      const upstream = await fetch(rawUrl, {
+        headers: {
+          'User-Agent': 'Mozilla/5.0 (compatible; PreMindQuiz/1.0)',
+          Referer: 'https://econtent.edu.mn/',
+        },
+      });
       if (!upstream.ok) {
         return res.status(upstream.status).send('Asset not found');
       }
@@ -562,7 +610,7 @@ export async function createApp() {
         try {
           const ai = getGeminiClient();
           const response = await ai.models.generateContent({
-            model: 'gemini-4-hydrogen',
+            model: 'gemini-3.8-flash',
             contents: {
               parts: [
                 ...imageParts,
@@ -673,7 +721,7 @@ export async function createApp() {
             });
             try {
               const response = await ai.models.generateContent({
-                model: 'gemini-4-hydrogen',
+                model: 'gemini-3.8-flash',
                 contents: [
                   uploadedFile,
                   `Энэхүү ${grade}-р ангийн ${subject} хичээлийн сурах бичгээс номын нэр болон 4–12 үндсэн бүлгийн жагсаалтыг гаргаж өгнө үү.`,
@@ -713,7 +761,7 @@ export async function createApp() {
         }
 
         const response = await ai.models.generateContent({
-          model: 'gemini-4-hydrogen',
+          model: 'gemini-3.8-flash',
           contents: { parts },
           config: {
             thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
@@ -868,7 +916,7 @@ export async function createApp() {
       parts.push({ text: textPromptLines.join('\n\n') });
 
       const response = await ai.models.generateContent({
-        model: 'gemini-4-hydrogen',
+        model: 'gemini-3.8-flash',
         contents: { parts },
         config: {
           thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
