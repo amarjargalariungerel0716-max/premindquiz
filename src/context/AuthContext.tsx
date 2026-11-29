@@ -181,6 +181,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           await signInAnonymously(auth);
         } catch (error) {
           console.error('Anonymous sign-in failed:', error);
+          setAuthError(
+            'Зочны нэвтрэлт идэвхгүй байна. Google-ээр нэвтэрч үргэлжлүүлэх эсвэл Firebase Console → Authentication → Sign-in method хэсэгт Anonymous-ийг идэвхжүүлнэ үү.'
+          );
           setAuthReady(true);
         }
         return;
@@ -198,6 +201,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         }
       } catch (err) {
         console.error('Failed to bootstrap user profile:', err);
+        setAuthError(
+          'Хэрэглэгчийн эрхийн бүртгэл үүссэнгүй. Firebase Firestore Rules шинэчлэгдээгүй байж магадгүй.'
+        );
       } finally {
         // Do not expose the app as ready until the guest account and free-credit balance are checked.
         setAuthReady(true);
@@ -292,12 +298,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     try {
       const result = await signInWithPopup(auth, googleProvider);
       await ensureUserAccountDoc(result.user);
+      setAuthError(null);
       setAuthModalOpen(false);
       return result.user;
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : String(err);
       if (!msg.includes('popup-closed-by-user') && !msg.includes('cancelled-popup-request')) {
-        setAuthError('Google нэвтрэлт амжилтгүй боллоо. Popup цонхыг зөвшөөрөөд дахин оролдоно уу.');
+        setAuthError(
+          'Google нэвтрэлт амжилтгүй боллоо. Popup цонхыг зөвшөөрөх эсвэл Firebase Authentication тохиргоог шалгана уу.'
+        );
       }
       return null;
     } finally {
