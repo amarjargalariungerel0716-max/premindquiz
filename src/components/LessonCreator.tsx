@@ -153,6 +153,11 @@ export function LessonCreator({
         setIsGenerating(false);
         return;
       }
+      if (!account) {
+        setError('Зочны эрхийн бүртгэл ачаалагдаагүй байна. Хуудсыг шинэчилж дахин оролдоно уу. Давтагдвал Firebase Firestore Rules-ийг Publish хийх шаардлагатай.');
+        setIsGenerating(false);
+        return;
+      }
       const idToken = await firebaseUser.getIdToken();
       const res = await fetch('/api/premind/generate', {
         method: 'POST',
@@ -216,6 +221,7 @@ export function LessonCreator({
       setIsGenerating(false);
     }
   }, [
+    account,
     attachedEbook,
     consumeOneCredit,
     firebaseUser,
