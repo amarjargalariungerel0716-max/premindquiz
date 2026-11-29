@@ -22,11 +22,14 @@ export function TopBar({ activeView, onSelectView, onCreateNew }: TopBarProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const {
     firebaseUser,
+    account,
+    authReady,
     remainingCredits,
     isAdmin,
     adminPendingPayments,
     setPricingModalOpen,
     setAdminModalOpen,
+    setAuthModalOpen,
     setUnlockingPack,
     logout,
   } = useAuth();
@@ -75,6 +78,16 @@ export function TopBar({ activeView, onSelectView, onCreateNew }: TopBarProps) {
             >
               <ShieldCheck className="w-3.5 h-3.5" />
               <span>Админ ({adminPendingPayments.length})</span>
+            </button>
+          )}
+
+          {authReady && (!firebaseUser || !account) && (
+            <button
+              type="button"
+              onClick={() => setAuthModalOpen(true)}
+              className="hidden sm:inline-flex items-center px-3 py-2 text-xs font-extrabold text-[#10202A] bg-white border border-[#D2DEDA] hover:border-[#0B8F7F] rounded-xl whitespace-nowrap cursor-pointer"
+            >
+              Нэвтрэлт засах
             </button>
           )}
 
@@ -147,6 +160,19 @@ export function TopBar({ activeView, onSelectView, onCreateNew }: TopBarProps) {
           </nav>
 
           <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-[#E3ECE9]">
+            {authReady && (!firebaseUser || !account) && (
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileOpen(false);
+                  setAuthModalOpen(true);
+                }}
+                className="w-full py-2.5 px-3 text-xs font-extrabold text-[#10202A] bg-white border border-[#D2DEDA] rounded-xl cursor-pointer"
+              >
+                Нэвтрэлт засах
+              </button>
+            )}
+
             {firebaseUser && (
               <>
                 <button
