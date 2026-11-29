@@ -98,7 +98,7 @@ export function HeroSection({
                     key={item.label}
                     type="button"
                     onClick={() => onQuickCreateTopic(item.topic)}
-                    className="px-2.5 py-1 text-[11px] font-extrabold text-[#10202A] bg-white/90 hover:bg-[#FFD166] rounded-lg transition-colors cursor-pointer"
+                    className="px-3 py-2 text-xs font-extrabold text-[#10202A] bg-white/90 hover:bg-[#FFD166] rounded-lg transition-colors cursor-pointer"
                   >
                     {item.label} →
                   </button>

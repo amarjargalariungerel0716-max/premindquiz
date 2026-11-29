@@ -92,28 +92,28 @@ export function SiteFooter({ onSelectView }: SiteFooterProps) {
           <button
             type="button"
             onClick={() => onSelectView('home')}
-            className="hover:text-[#10202A] cursor-pointer"
+            className="py-2 hover:text-[#10202A] cursor-pointer"
           >
             Нүүр
           </button>
           <button
             type="button"
             onClick={() => onSelectView('books')}
-            className="hover:text-[#10202A] cursor-pointer"
+            className="py-2 hover:text-[#10202A] cursor-pointer"
           >
             БШУЯ Номнууд
           </button>
           <button
             type="button"
             onClick={() => onSelectView('creator')}
-            className="hover:text-[#10202A] cursor-pointer"
+            className="py-2 hover:text-[#10202A] cursor-pointer"
           >
             AI Бүтээгч
           </button>
           <button
             type="button"
             onClick={() => onSelectView('player')}
-            className="hover:text-[#10202A] cursor-pointer"
+            className="py-2 hover:text-[#10202A] cursor-pointer"
           >
             Хичээл &amp; Сорил
           </button>
