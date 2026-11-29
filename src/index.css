@@ -40,3 +40,9 @@
     animation: none;
   }
 }
+
+/* Keyboard focus visibility for all interactive controls */
+:where(button, a, input, textarea, select, [role="button"]):focus-visible {
+  outline: 3px solid #6b4ee6;
+  outline-offset: 2px;
+}

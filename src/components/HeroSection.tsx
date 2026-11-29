@@ -63,8 +63,8 @@ export function HeroSection({
                 </h1>
                 <p className="text-sm lg:text-base leading-relaxed text-[#E3ECE9] max-w-[54ch]">
                   Нэвтрэх шаардлагагүй — эхний <strong>1 бүтээлээ үнэгүй</strong> үүсгээрэй.
-                  Бүтээлийн хэмжээ, агуулгаас хамааран 5,500₮, 9,500₮ эсвэл 15,000₮-өөр нээнэ.
-                  Шилжүүлгийн мэдээллийг илгээсний дараа төлбөрийг гараар шалгаж баталгаажуулна.
+                  Дараа нь хэмжээнээс хамаарч 5,500₮ / 9,500₮ / 15,000₮. Төлбөрийг шилжүүлгээр
+                  гараар баталгаажуулна.
                 </p>
               </div>
 
@@ -76,9 +76,10 @@ export function HeroSection({
               <form onSubmit={handleQuickSubmit} className="flex flex-col sm:flex-row gap-2.5">
                 <input
                   type="text"
+                  aria-label="Хичээлийн сэдэв"
                   value={quickTopic}
                   onChange={(e) => setQuickTopic(e.target.value)}
-                  placeholder="Ямар сэдвээр үзүүлэн, сорил хийх вэ? Жишээ нь: Нарны аймаг..."
+                  placeholder="Сэдвээ бичээрэй (Нарны аймаг...)"
                   className="flex-1 px-4 py-3 text-sm font-semibold text-[#10202A] bg-white rounded-xl placeholder:text-[#4A5F6B] focus:outline-none focus:ring-2 focus:ring-[#FFD166]"
                 />
                 <button
@@ -97,7 +98,7 @@ export function HeroSection({
                     key={item.label}
                     type="button"
                     onClick={() => onQuickCreateTopic(item.topic)}
-                    className="px-2.5 py-1 text-[11px] font-extrabold text-[#10202A] bg-white/90 hover:bg-[#FFD166] rounded-lg transition-colors cursor-pointer"
+                    className="px-3 py-2 text-xs font-extrabold text-[#10202A] bg-white/90 hover:bg-[#FFD166] rounded-lg transition-colors cursor-pointer"
                   >
                     {item.label} →
                   </button>
@@ -206,14 +207,14 @@ export function HeroSection({
                 </div>
 
                 {!flipped ? (
-                  <div className="mt-3 py-3">
+                  <div className="my-auto py-3">
                     <h2 className="text-2xl font-extrabold text-[#10202A]">Изотоп гэж юу вэ?</h2>
                     <p className="mt-2 text-sm text-[#4A5F6B]">
                       Сануулга: Грекээр “ижил байрт” буюу үелэх хүснэгтийн нэг нүдэнд оршино.
                     </p>
                   </div>
                 ) : (
-                  <div className="mt-3 py-2 space-y-2">
+                  <div className="my-auto py-2 space-y-2">
                     <p className="text-base font-bold text-[#10202A]">
                       Протоны тоогоор ижил боловч нейтроны тоогоороо ялгаатай нэг элементийн
                       атомууд.

@@ -148,6 +148,11 @@ export function LessonCreator({
         : undefined;
 
     try {
+      if (!firebaseUser) {
+        setError('Холболт бэлэн болоогүй байна. Хуудсаа дахин ачаалаад оролдоно уу.');
+        setIsGenerating(false);
+        return;
+      }
       const idToken = await firebaseUser.getIdToken();
       const res = await fetch('/api/premind/generate', {
         method: 'POST',

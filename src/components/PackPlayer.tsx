@@ -402,12 +402,16 @@ export function PackPlayer({
                     type="button"
                     aria-label={`Слайд ${idx + 1}`}
                     onClick={() => goSlide(idx)}
-                    className={`h-2.5 rounded-full transition-all cursor-pointer ${
-                      idx === safeSlideIndex
-                        ? 'w-7 bg-[#0B8F7F]'
-                        : 'w-2.5 bg-[#D2DEDA] hover:bg-[#4A5F6B]'
-                    }`}
-                  />
+                    className="py-3 px-0.5 cursor-pointer"
+                  >
+                    <span
+                      className={`block h-2.5 rounded-full transition-all ${
+                        idx === safeSlideIndex
+                          ? 'w-7 bg-[#0B8F7F]'
+                          : 'w-2.5 bg-[#D2DEDA] hover:bg-[#4A5F6B]'
+                      }`}
+                    />
+                  </button>
                 ))}
               </div>
               <span className="font-mono text-xs font-bold text-[#4A5F6B] tabular-nums">
