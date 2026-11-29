@@ -1,11 +1,8 @@
-import { useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { TopBar, type WorkspaceView } from './components/TopBar';
 import { HeroSection } from './components/HeroSection';
 import { HowToUseSection } from './components/HowToUseSection';
 import { AuthAndPricingModals } from './components/AuthAndPricingModals';
-import { LessonCreator } from './components/LessonCreator';
-import { EbookVault } from './components/EbookVault';
-import { PackPlayer } from './components/PackPlayer';
 import { PackLibrary } from './components/PackLibrary';
 import { SiteFooter, TeacherStudentSection } from './components/TeacherStudentSection';
 import { MINISTRY_TEXTBOOKS } from './data/curriculum6to12';
@@ -23,6 +20,16 @@ import type {
   StudyPack,
   UserProgress,
 } from './types/premind';
+
+const LessonCreator = lazy(() =>
+  import('./components/LessonCreator').then((m) => ({ default: m.LessonCreator }))
+);
+const EbookVault = lazy(() =>
+  import('./components/EbookVault').then((m) => ({ default: m.EbookVault }))
+);
+const PackPlayer = lazy(() =>
+  import('./components/PackPlayer').then((m) => ({ default: m.PackPlayer }))
+);
 
 const CUSTOM_PACKS_KEY = 'premindquiz_custom_packs_v1';
 const PROGRESS_KEY = 'premindquiz_progress_v1';
@@ -237,6 +244,13 @@ export default function App() {
       />
 
       <main className="flex-1">
+        <Suspense
+          fallback={
+            <div role="status" className="py-24 text-center text-sm font-bold text-[#4A5F6B]">
+              Ачаалж байна…
+            </div>
+          }
+        >
         {activeView === 'home' && (
           <>
             <HeroSection
@@ -328,6 +342,7 @@ export default function App() {
             />
           </>
         )}
+        </Suspense>
       </main>
 
       <SiteFooter onSelectView={switchView} />

@@ -81,6 +81,9 @@ export function SiteFooter({ onSelectView }: SiteFooterProps) {
           <p className="text-xs text-[#4A5F6B]">
             © 2026 PreMindQuiz · 1–12-р ангийн багш ба сурагчдын интерактив сургалтын платформ.
           </p>
+          <p className="text-xs text-[#4A5F6B]">
+            AI-аар бүтээсэн агуулгыг хичээлд ашиглахаасаа өмнө шалгана уу.
+          </p>
           <p className="text-xs font-semibold text-[#10202A] tabular-nums">
             Утас: 94705304 · Facebook: Premindquiz · Instagram: doit_alone_summerr · Данс: 5743005496
           </p>
