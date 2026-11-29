@@ -12,6 +12,9 @@ import { GoogleGenAI, ThinkingLevel, Type, type Part, type Schema } from '@googl
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
+// Vercel bundles api/index.ts into a function under /api. Resolve project data
+// from the deployment root there, while keeping local development unchanged.
+const APP_ROOT = process.env.VERCEL === '1' ? process.cwd() : __dirname;
 
 const PORT = Number(process.env.PORT) || 3000;
 const IS_PROD = process.env.NODE_ENV === 'production';
@@ -25,7 +28,7 @@ const upload = multer({
 });
 
 // Pre-fetched catalog of all 185 official БШУЯ textbook page URLs from econtent.edu.mn
-const ECONTENT_CACHE_PATH = path.resolve(__dirname, 'server/data/econtentPagesCache.json');
+const ECONTENT_CACHE_PATH = path.resolve(APP_ROOT, 'server/data/econtentPagesCache.json');
 let econtentPagesCache: Record<string, string[]> = {};
 try {
   if (fs.existsSync(ECONTENT_CACHE_PATH)) {
@@ -40,7 +43,7 @@ try {
 }
 
 // Firebase Admin SDK (ID token verification only — needs no IAM on Starter Tier)
-const FIREBASE_CONFIG_PATH = path.resolve(__dirname, 'firebase-applet-config.json');
+const FIREBASE_CONFIG_PATH = path.resolve(APP_ROOT, 'firebase-applet-config.json');
 let firebaseProjectId = '';
 try {
   if (fs.existsSync(FIREBASE_CONFIG_PATH)) {
