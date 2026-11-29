@@ -30,6 +30,9 @@ export function AuthAndPricingModals({
   const {
     firebaseUser,
     account,
+    authError,
+    isSigningIn,
+    signInWithGoogle,
     isAdmin,
     remainingCredits,
     myPayments,
@@ -136,7 +139,7 @@ export function AuthAndPricingModals({
 
   return (
     <>
-      {/* 1. Guest mode information — no Google sign-in */}
+      {/* 1. Guest mode information with Google fallback */}
       {authModalOpen && (
         <div
           role="dialog"
@@ -156,16 +159,32 @@ export function AuthAndPricingModals({
             <div className="flex flex-col items-center text-center space-y-3 pt-1">
               <PreMindBuddy mood="happy" className="w-24 h-24" />
               <p className="text-xs font-extrabold uppercase tracking-wider text-[#0B8F7F]">
-                Зочин горим · Нэвтрэх шаардлагагүй
+                {firebaseUser && account ? 'Зочин горим · Бэлэн' : 'Нэвтрэлтийн тусламж'}
               </p>
               <h3 className="text-2xl font-extrabold text-[#10202A] leading-tight">
-                Эхний 1 бүтээл үнэгүй!
+                {firebaseUser && account ? 'Эхний 1 бүтээл үнэгүй!' : 'Нэвтрэлтээ үргэлжлүүлье'}
               </h3>
               <p className="text-sm text-[#344B55] leading-relaxed">
-                Бүтээлээ шууд үүсгээд урьдчилан хараарай. Татаж авах, бүрэн нээхийн тулд
-                тохирох төлбөрөө шилжүүлж, гүйлгээний мэдээллээ илгээнэ. Төлбөрийг гараар
-                шалгаж баталгаажуулсны дараа бүтээл нээгдэнэ.
+                {firebaseUser && account
+                  ? 'Бүтээлээ шууд үүсгээд урьдчилан хараарай. Татаж авах, бүрэн нээхийн тулд тохирох төлбөрөө шилжүүлж, гүйлгээний мэдээллээ илгээнэ. Төлбөрийг шалгаж баталгаажуулсны дараа бүтээл нээгдэнэ.'
+                  : 'Зочны эрх автоматаар холбогдоогүй байна. Google хаягаар нэвтэрч хичээл үүсгэх боломжтой.'}
               </p>
+              {authError && (
+                <p role="alert" className="w-full rounded-xl border border-[#F2CE74] bg-[#FFF8E7] p-3 text-left text-xs font-semibold text-[#6B4B12]">
+                  {authError}
+                </p>
+              )}
+              {(!firebaseUser || !account) && (
+                <button
+                  type="button"
+                  disabled={isSigningIn}
+                  onClick={() => void signInWithGoogle()}
+                  className="w-full inline-flex items-center justify-center gap-2 rounded-2xl bg-[#10202A] px-5 py-3 text-sm font-extrabold text-white disabled:opacity-60 cursor-pointer"
+                >
+                  {isSigningIn ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+                  Google-ээр үргэлжлүүлэх
+                </button>
+              )}
             </div>
             <button
               type="button"
