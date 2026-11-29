@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { TopBar, type WorkspaceView } from './components/TopBar';
 import { HeroSection } from './components/HeroSection';
 import { HowToUseSection } from './components/HowToUseSection';
+import { PricingAndContactSection } from './components/PricingAndContactSection';
 import { AuthAndPricingModals } from './components/AuthAndPricingModals';
 import { PackLibrary } from './components/PackLibrary';
 import { SiteFooter, TeacherStudentSection } from './components/TeacherStudentSection';
@@ -285,6 +286,8 @@ export default function App() {
                 openCreator();
               }}
             />
+
+            <PricingAndContactSection />
           </>
         )}
 
