@@ -23,6 +23,7 @@ import {
 } from '../data/curriculum6to12';
 import { calculateOrderPricing } from '../firebase';
 import { useAuth } from '../context/AuthContext';
+import { PrePaymentNotice } from './PrePaymentNotice';
 import type {
   GenerationFocus,
   GradeLevel,
@@ -99,7 +100,9 @@ export function LessonCreator({
     setPricingModalOpen,
     setUnlockingPack,
     consumeOneCredit,
+    authError,
   } = useAuth();
+  const [noticeOpen, setNoticeOpen] = useState(false);
 
   const attachedEbook = ebooks.find((b) => b.id === selectedEbookId) || null;
   const gradeBooks = MINISTRY_TEXTBOOKS.filter((b) => b.grade === catalogGrade);
@@ -124,8 +127,15 @@ export function LessonCreator({
     }
   };
 
-  const runGeneration = useCallback(async () => {
+  const runGeneration = useCallback(async (paymentNoticeSeen = false) => {
     if (isGenerating || (topic.trim().length < 2 && !attachedEbook && !selectedCatalogBook)) {
+      return;
+    }
+
+    // Paid creation: show price, bank account, QR and contacts BEFORE generating.
+    if (firebaseUser && account && remainingCredits <= 0 && paymentNoticeSeen !== true) {
+      setError(null);
+      setNoticeOpen(true);
       return;
     }
 
@@ -149,7 +159,10 @@ export function LessonCreator({
 
     try {
       if (!firebaseUser) {
-        setError('Холболт бэлэн болоогүй байна. Хуудсаа дахин ачаалаад оролдоно уу.');
+        setError(
+          authError ||
+            'Холболт бэлэн болоогүй байна. Хуудсаа дахин ачаалаад оролдоно уу. Давтагдвал Firebase дахь зочны нэвтрэлт (Anonymous) асаагүй байж магадгүй.',
+        );
         setIsGenerating(false);
         return;
       }
@@ -223,6 +236,7 @@ export function LessonCreator({
   }, [
     account,
     attachedEbook,
+    authError,
     consumeOneCredit,
     firebaseUser,
     generationFocus,
@@ -244,7 +258,7 @@ export function LessonCreator({
   useEffect(() => {
     if (autoGenerateNonce > 0 && autoGenerateNonce !== handledNonce) {
       setHandledNonce(autoGenerateNonce);
-      runGeneration();
+      void runGeneration();
     }
   }, [autoGenerateNonce, handledNonce, runGeneration]);
 
@@ -253,8 +267,24 @@ export function LessonCreator({
     await runGeneration();
   };
 
+  const estimate = calculateOrderPricing({
+    slidesCount: 6,
+    questionsCount: questionCount,
+    hasBook: hasSourceAttached,
+  });
+
   return (
     <section id="creator" className="py-10 lg:py-14">
+      <PrePaymentNotice
+        open={noticeOpen}
+        amountMnt={estimate.amountMnt}
+        sizeLabel={estimate.sizeLabel}
+        onClose={() => setNoticeOpen(false)}
+        onConfirm={() => {
+          setNoticeOpen(false);
+          void runGeneration(true);
+        }}
+      />
       <div className="max-w-[1160px] mx-auto px-6 lg:px-10">
         <div className="bg-white border-2 border-[#D2DEDA] shadow-[0_8px_0_#D2DEDA] rounded-3xl p-6 lg:p-10 space-y-8">
           {/* Kid-friendly Header with Mascot */}
