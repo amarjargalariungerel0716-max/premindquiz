@@ -11,6 +11,7 @@ import { onAuthStateChanged, signInAnonymously, signInWithPopup, signOut, type U
 import {
   collection,
   doc,
+  getDoc,
   onSnapshot,
   query,
   runTransaction,
@@ -186,17 +187,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
       const user = currentUser;
       setFirebaseUser(user);
-      setAuthReady(true);
-      if (user) {
-        try {
-          await ensureUserAccountDoc(user);
-        } catch (err) {
-          console.error('Failed to bootstrap user profile:', err);
+      setAccount(null);
+      try {
+        await ensureUserAccountDoc(user);
+        const accountSnapshot = await getDoc(doc(db, 'users', user.uid));
+        if (accountSnapshot.exists()) {
+          setAccount(accountSnapshot.data() as UserAccount);
+        } else {
+          console.error('Guest account document was not created.');
         }
-      } else {
-        setAccount(null);
-        setMyPayments([]);
-        setAdminPendingPayments([]);
+      } catch (err) {
+        console.error('Failed to bootstrap user profile:', err);
+      } finally {
+        // Do not expose the app as ready until the guest account and free-credit balance are checked.
+        setAuthReady(true);
       }
     });
     return () => unsub();
