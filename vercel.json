@@ -1,6 +1,20 @@
 {
+  "functions": {
+    "api/index.ts": {
+      "includeFiles": [
+        "server/data/econtentPagesCache.json",
+        "firebase-applet-config.json"
+      ]
+    }
+  },
   "rewrites": [
-    { "source": "/api/(.*)", "destination": "/api/index" },
-    { "source": "/(.*)", "destination": "/index.html" }
+    {
+      "source": "/api/(.*)",
+      "destination": "/api/index"
+    },
+    {
+      "source": "/(.*)",
+      "destination": "/index.html"
+    }
   ]
 }
